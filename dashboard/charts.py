@@ -15,6 +15,7 @@ FONT = "system-ui, -apple-system, Segoe UI, sans-serif"
 INK, INK_2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 NEUTRAL = "#c2c2c2"
+TITLE_SIZE, LABEL_SIZE = 14, 11
 
 # Identidad fija: color por entidad, nunca por posición
 SOURCE_COLORS = {"bluesky": SERIES[0], "wikimedia": SERIES[1], "mastodon": SERIES[2], "gdelt": SERIES[3]}
@@ -32,11 +33,12 @@ def theme():
             "background": SURFACE,
             "font": FONT,
             "view": {"stroke": None},
-            "title": {"color": INK, "fontSize": 14, "fontWeight": 600, "anchor": "start", "subtitleColor": INK_2, "subtitleFontSize": 12},
+            "title": {"color": INK, "fontSize": TITLE_SIZE, "fontWeight": 600, "anchor": "start", "subtitleColor": INK_2, "subtitleFontSize": LABEL_SIZE + 1,
+                      "subtitlePadding": 4, "offset": 10},
             "axis": {"labelColor": INK_2, "titleColor": INK_2, "gridColor": GRID, "domainColor": AXIS, "tickColor": AXIS,
-                     "labelFontSize": 11, "titleFontSize": 11, "titleFontWeight": 400},
+                     "labelFontSize": LABEL_SIZE, "titleFontSize": LABEL_SIZE, "titleFontWeight": 400},
             "axisY": {"domain": False, "ticks": False},
-            "legend": {"labelColor": INK_2, "titleColor": INK_2, "orient": "top", "labelFontSize": 11, "titleFontSize": 11, "symbolType": "circle"},
+            "legend": {"labelColor": INK_2, "titleColor": INK_2, "orient": "top", "labelFontSize": LABEL_SIZE, "titleFontSize": LABEL_SIZE, "symbolType": "circle"},
             "bar": {"cornerRadiusEnd": 4},
             "line": {"strokeWidth": 2},
             # Fechas y números en español sin depender del idioma del sistema
@@ -58,12 +60,39 @@ alt.themes.register("truthwatch", theme)
 alt.themes.enable("truthwatch")
 alt.data_transformers.disable_max_rows()
 
+# Modo oscuro del dashboard: los mismos ocho tonos escalonados para el fondo oscuro (validados
+# contra #141c2e: ΔE CVD ≥ 10.1 entre adyacentes y contraste ≥ 3:1). El reporte sigue en claro.
+DARK = {
+    "INK": "#e8ecf4", "INK_2": "#9aa4b8", "GRID": "#222b3f", "AXIS": "#3a455c", "SURFACE": "#141c2e", "NEUTRAL": "#5b6680",
+    "SERIES": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+    "ORDINAL": ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7"],
+    "DIVERGING": {"neg": "#eb6263", "pos": "#338ced"},
+    "TITLE_SIZE": 15, "LABEL_SIZE": 12,
+}
+
+
+def set_mode(mode):
+    """Cambia toda la paleta a 'dark' o 'light'; los colores siguen atados a la misma entidad."""
+    g = globals()
+    values = DARK if mode == "dark" else _LIGHT
+    g.update({k: (list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v) for k, v in values.items()})
+    S = g["SERIES"]
+    g["SOURCE_COLORS"] = {"bluesky": S[0], "wikimedia": S[1], "mastodon": S[2], "gdelt": S[3]}
+    g["GROUP_COLORS"] = {"Redes sociales": S[0], "Wikipedia": S[1], "Noticias": S[3]}
+    g["KIND_COLORS"] = {"coordinacion": S[0], "wikipedia": S[1], "pico_sin_noticias": S[2], "pico": S[3]}
+    alt.themes.enable("truthwatch")  # el tema lee los colores al aplicarse
+
+
+_LIGHT = {"INK": INK, "INK_2": INK_2, "GRID": GRID, "AXIS": AXIS, "SURFACE": SURFACE, "NEUTRAL": NEUTRAL,
+          "SERIES": list(SERIES), "ORDINAL": list(ORDINAL), "DIVERGING": dict(DIVERGING),
+          "TITLE_SIZE": TITLE_SIZE, "LABEL_SIZE": LABEL_SIZE}
+
 
 def _title(text, subtitle=None):
     return alt.TitleParams(text, subtitle=subtitle) if subtitle else text
 
 
-def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=SERIES[0], x_title="", sort="-x", height=None, x_format=None):
+def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=None, x_title="", sort="-x", height=None, x_format=None):
     """Barras horizontales delgadas con la etiqueta de valor al final de cada barra."""
     n = max(len(df), 1)
     base = alt.Chart(df).encode(
@@ -71,8 +100,8 @@ def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=SER
         x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format) if x_format else alt.Undefined),
         tooltip=tooltip or [y, x],
     )
-    bars = base.mark_bar(size=12, color=color)
-    text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=11).encode(text=label or alt.Text(f"{x}:Q", format=x_format or ",.1f"))
+    bars = base.mark_bar(size=12, color=color or SERIES[0])
+    text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=LABEL_SIZE).encode(text=label or alt.Text(f"{x}:Q", format=x_format or ",.1f"))
     return (bars + text).properties(title=_title(title, subtitle), width=560, height=height or min(26 * n + 10, 520))
 
 
@@ -250,5 +279,5 @@ def lifecycle_funnel(stages: pd.DataFrame):
         x2="uno:Q",
         color=alt.Color("etapa:N", scale=alt.Scale(domain=order, range=ORDINAL[: len(order)]), legend=None),
     )
-    text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=11).encode(x="registros:Q", text=alt.Text("registros:Q", format=","))
+    text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=LABEL_SIZE).encode(x="registros:Q", text=alt.Text("registros:Q", format=","))
     return (bars + text).properties(title=_title("Ciclo de vida del dato", "De eventos crudos a información estratégica: cada etapa resume la anterior"), width=560, height=40 * len(df))

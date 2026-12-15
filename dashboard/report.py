@@ -268,6 +268,7 @@ def lineage_doc(r: Report):
 
 
 def main():
+    charts.set_mode("light")  # el README se ve sobre fondo claro
     r = Report()
     if os.environ.get("TW_SAMPLE") == "1":
         r.add("> **DATOS SINTÉTICOS (TW_SAMPLE=1).** Este bloque es una prueba del formato; las cifras no son reales.")

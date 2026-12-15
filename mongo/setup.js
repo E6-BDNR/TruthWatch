@@ -23,6 +23,37 @@ for (const src of sources) {
 raw.wikimedia.createIndex({ 'data.title': 1, received_at: -1 })
 raw.bluesky.createIndex({ 'data.did': 1, received_at: -1 })
 
+// Capa analítica: datos limpios y enriquecidos (Spark escribe, analyst lee).
+// Las colecciones grandes se reparten por hash del _id, igual que raw.
+sh.enableSharding('curated')
+const curated = db.getSiblingDB('curated')
+const days = (n) => n * 24 * 3600
+const ttlIndex = (coll, seconds) => {
+  if (curated[coll].getIndexes().some((i) => i.name === 'received_at_1')) {
+    curated.runCommand({ collMod: coll, index: { name: 'received_at_1', expireAfterSeconds: seconds } })
+  } else {
+    curated[coll].createIndex({ received_at: 1 }, { expireAfterSeconds: seconds })
+  }
+}
+for (const coll of ['posts', 'edits', 'news']) {
+  sh.shardCollection(`curated.${coll}`, { _id: 'hashed' })
+  curated[coll].createIndex({ ts: 1 })
+}
+// Los posts tienen texto escrito por personas: viven lo mismo que en raw. Las ediciones solo
+// tienen seudónimos y se guardan 30 días; las noticias de GDELT son públicas y no caducan.
+ttlIndex('posts', days(7))
+ttlIndex('edits', days(30))
+curated.news.createIndex({ received_at: 1 })
+curated.posts.createIndex({ source: 1, author: 1 })
+curated.posts.createIndex({ entities: 1, ts: 1 })
+curated.edits.createIndex({ wiki: 1, title: 1, ts: -1 })
+curated.topic_windows.createIndex({ window_start: 1 })
+curated.topic_windows.createIndex({ topic: 1, window_start: 1 })
+curated.article_hours.createIndex({ hour: 1 })
+curated.article_hours.createIndex({ wiki: 1, title: 1, hour: 1 })
+curated.clusters.createIndex({ first_seen: 1 })
+curated.quality.createIndex({ window_start: 1 })
+
 // Roles y usuarios
 const admin = db.getSiblingDB('admin')
 

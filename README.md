@@ -23,8 +23,9 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 13. [Despliegue](#despliegue)
 14. [Pruebas de la infraestructura](#pruebas-de-la-infraestructura)
 15. [Capa de ingesta](#capa-de-ingesta)
-16. [Limitaciones](#limitaciones)
-17. [Preguntas de análisis](#preguntas-de-análisis)
+16. [Capa de procesamiento](#capa-de-procesamiento)
+17. [Limitaciones](#limitaciones)
+18. [Preguntas de análisis](#preguntas-de-análisis)
 
 ## Estado del proyecto
 
@@ -33,7 +34,7 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 | 1 | Selección del stream de datos | **Entregada** |
 | 2 | Infraestructura y configuración | **Entregada** |
 | 3 | Implementación de la capa de ingesta | **Implementada** |
-| 4 | Capa de procesamiento para analíticos | Pendiente |
+| 4 | Capa de procesamiento para analíticos | **Implementada** |
 | 5 | Análisis de resultados | Pendiente |
 
 ## Equipo y organización
@@ -347,7 +348,7 @@ El archivo es un CSV de 61 columnas sin encabezado; el consumidor les asigna nom
 **Datos personales y privacidad**
 
 - Los dos streams son públicos, pero contienen identificadores de personas: *handles* en Bluesky, nombres de usuario y, en algunas ediciones anónimas, **direcciones IP** en Wikimedia.
-- Para reducir riesgos se aplicará **minimización de datos**: en la capa analítica, los identificadores de usuario se seudonimizarán (hash con sal) y solo se conservarán los atributos necesarios para las preguntas de análisis.
+- Para reducir riesgos aplicamos **minimización de datos**: en la capa analítica, los identificadores de usuario se seudonimizan (hash con sal) y solo se conservan los atributos necesarios para las preguntas de análisis. Ver [Seudonimización](#limpieza).
 
 **Derecho al olvido**
 
@@ -429,7 +430,8 @@ flowchart LR
 ├── cassandra/              # superusuario, keyspace, tablas y roles
 ├── spark/                  # configuración de Spark y conectores
 ├── ingestion/              # consumidores de las 4 fuentes y sink a MongoDB
-├── processing/             # jobs de Spark
+├── processing/             # jobs de Spark: curate, transform, graph y sus pruebas
+├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
 └── tests/                  # pruebas de carga, fallos y consultas puntuales
 ```
 
@@ -488,9 +490,16 @@ Solo se publican hacia la máquina anfitriona, y únicamente en `127.0.0.1`, el 
 Requisitos: Docker con Compose y unos 12 GB de RAM asignados.
 
 ```bash
-cp .env.example .env              # y cambiar cada "cambiar" por una contraseña
+cp .env.example .env              # y cambiar cada "cambiar" por una contraseña (TW_SALT: openssl rand -hex 32)
 ./mongo/init.sh                   # levanta todo e inicializa MongoDB
 ./cassandra/init.sh               # superusuario, keyspace, tablas y roles
+```
+
+El contenedor `processing` corre la capa analítica cada 30 minutos (`INTERVAL` en segundos). Para una corrida manual o para ver su avance:
+
+```bash
+docker exec tw-processing bash /jobs/run.sh
+docker logs -f tw-processing | grep -E "^\[(curate|transform|graph|run)\]"
 ```
 
 Los dos scripts se pueden volver a correr sin romper nada. Después del primer arranque basta con `docker compose up -d`: los contenedores se reinician solos si fallan (`restart: unless-stopped`).
@@ -642,6 +651,174 @@ docker exec tw-mongo-router mongosh -u admin -p <contraseña> --authenticationDa
   --eval "$(cat tests/consultas.js)"
 ```
 
+## Capa de procesamiento
+
+La capa analítica convierte los eventos crudos de `raw` en datos limpios, enriquecidos y estructurados para consultas masivas. Tres jobs de Spark corren en cadena cada 30 minutos en el contenedor `processing`:
+
+```mermaid
+flowchart LR
+    subgraph raw["MongoDB · raw (7 días)"]
+        RB[(bluesky)]
+        RM[(mastodon)]
+        RW[(wikimedia)]
+        RG[(gdelt)]
+    end
+    subgraph static["data/static"]
+        E[entities.csv<br/>Wikidata]
+        X[wikis · countries<br/>CAMEO · FIPS]
+    end
+    subgraph curated["MongoDB · curated"]
+        P[(posts)]
+        ED[(edits)]
+        N[(news)]
+        TW[(topic_windows)]
+        AH[(article_hours)]
+        CL[(clusters)]
+        Q[(quality · job_state)]
+    end
+    subgraph cass["Cassandra"]
+        M[(metrics_by_topic)]
+        EA[(edits_by_article)]
+        CD[(clusters_by_day)]
+    end
+    G[(Neo4j)]
+
+    RB & RM -->|curate.py| P
+    RW -->|curate.py| ED
+    RG -->|curate.py| N
+    E & X -.->|broadcast join| P & ED & N
+    P & ED & N -->|transform.py| TW & AH & CL
+    TW --> M
+    AH --> EA
+    CL --> CD
+    P & ED & N & CL -->|graph.py| G
+```
+
+| Job | Entrada | Salida | Qué hace |
+| --- | --- | --- | --- |
+| [`curate.py`](processing/curate.py) | `raw.*` | `curated.posts`, `edits`, `news`, `quality` | Limpieza ([`clean.py`](processing/clean.py)) y enriquecimiento ([`enrich.py`](processing/enrich.py)) por tramos de una hora |
+| [`transform.py`](processing/transform.py) | `curated.posts`, `edits`, `news` | `curated.topic_windows`, `article_hours`, `clusters`; Cassandra | Lógica de negocio: series de tiempo por tema con z-score, actividad por artículo, grupos de casi-duplicados |
+| [`graph.py`](processing/graph.py) | `curated.*` | Neo4j | Grafo de cuentas, hashtags, entidades, editores, artículos y medios |
+
+[`run.sh`](processing/run.sh) los encadena. Si uno falla, los siguientes no corren y la siguiente vuelta retoma desde el último tramo guardado.
+
+### Procesamiento incremental e idempotente
+
+- **Estado.** Cada job guarda en `curated.job_state` hasta qué `received_at` procesó, y en la siguiente corrida sigue desde ahí. Sin estado previo, empieza por lo más viejo que todavía guarda `raw` (7 días).
+- **Tramos.** `curate` lee una hora de llegada a la vez, con un `$match` que MongoDB resuelve con el índice de `received_at`, así que nunca carga días completos en la memoria de los workers.
+- **Tiempo del evento.** `transform` agrega por la hora del evento (`ts`), no por la de llegada. Cuando llegan eventos atrasados (por ejemplo, al recuperar un apagado), busca el evento más viejo del lote y recalcula todas las ventanas desde ahí.
+- **Idempotencia.** Toda escritura es por llave: `replace` con upsert por `_id` en MongoDB y la llave primaria en Cassandra. Procesar dos veces el mismo tramo deja el mismo resultado.
+
+### Limpieza
+
+| Fuente | Duplicados y versiones | Tipos | Inconsistencias |
+| --- | --- | --- | --- |
+| Bluesky | Una fila por post (`did/rkey`): gana la `rev` más reciente. Si es un borrado, el post queda con `deleted = true` y sin texto. | `time_us` (µs) → timestamp; `createdAt` (texto) → timestamp | `createdAt` lo escribe el cliente: si se aleja más de 1 día de la hora del servidor, se descarta y se marca `clock_skew`. Idiomas `en-US` → `en`. Se descartan eventos `identity`. |
+| Mastodon | Un post llega por varias instancias y con cada edición: una fila por `uri`, gana la última edición. `seen_on` guarda las instancias por las que llegó. | Fechas ISO → timestamp | El contenido es HTML: se quitan etiquetas y entidades (`&amp;`). |
+| Wikimedia | Por `meta.id`. Se descartan `categorize` (repite cada edición) y los eventos `canary` de monitoreo. | `timestamp` (s) → timestamp; tamaños → `delta` | Detección de reversiones por el comentario en 12 idiomas (`Reverted`, `Deshecha`, `rückgängig`, `差し戻し`, ...). |
+| GDELT | Por `GLOBALEVENTID`. | Todo llega como texto: `SQLDATE` → date, `DATEADDED` → timestamp, tono y escala de Goldstein → double, conteos → int | Vacíos → nulos; coordenadas fuera de rango o `(0, 0)` (error de geocodificación) → nulas. |
+
+Los hashtags, títulos y nombres se normalizan a una **llave común**: minúsculas, sin acentos y solo letras y números. `#UnitedStates`, `United_States` y `UNITED STATES` dan `unitedstates`.
+
+**Seudonimización.** Los identificadores de personas (DID de Bluesky, URL de la cuenta y del post en Mastodon, usuario o IP en Wikipedia) se reemplazan por `SHA-256(sal + id)` truncado a 20 caracteres. La sal (`TW_SALT`) solo la conoce Spark: sin ella no se puede revertir el seudónimo ni comprobar un identificador adivinado. El seudónimo es estable, así que se puede seguir la actividad de una cuenta sin saber quién es. De Wikipedia solo se conserva si la edición fue **anónima** (IP o cuenta temporal), no la IP.
+
+**Derecho al olvido en curated.** Un borrado de Bluesky reemplaza al post en `curated.posts` sin su texto. Cuando una cuenta se elimina o es dada de baja, `curate` busca sus posts en `curated` y les quita el texto. Además, `curated.posts` caduca a los 7 días, igual que `raw`.
+
+### Enriquecimiento
+
+Los datasets estáticos viven en [`data/static/`](data/static) y se generan una sola vez con [`data/build_static.py`](data/build_static.py). Están en el repositorio, así que el procesamiento no necesita internet. Son tablas chicas (≈ 550 KB): Spark las manda completas a cada worker (*broadcast join*) en lugar de mover los datos grandes.
+
+| Dataset | Origen | Filas | Contexto que agrega |
+| --- | --- | --- | --- |
+| `entities.csv` | Wikidata (SPARQL) | 9,903 nombres de 847 entidades | Países, capitales, jefes de Estado y de gobierno en funciones, organismos (ONU, OTAN, UE, FMI, ...) y empresas tecnológicas, con sus nombres en 7 idiomas. Es la **llave entre fuentes**: un hashtag `#ucrania`, el artículo `Ukraine` y el actor `UKRAINE` de GDELT quedan unidos en la entidad `Q212`. |
+| `wikis.csv` | Sitematrix de Wikimedia | 1,073 | Idioma y proyecto de cada wiki (`eswiki` → español, Wikipedia). |
+| `countries.csv` | Wikidata | 209 | Códigos FIPS (los que usa GDELT), ISO 3166, nombre en español y continente. |
+| `cameo_events.csv`, `cameo_countries.csv`, `cameo_types.csv` | Codebook de GDELT | 310 / 261 / 39 | Descripción del tipo de evento (`190` → *Use conventional military force*), país y tipo de cada actor (`MIL` → *Military*). |
+| `fips_countries.csv` | GDELT | 274 | Nombres de territorios FIPS que no están en Wikidata. |
+
+| Destino | Campos agregados |
+| --- | --- |
+| `posts` | `entities` (por hashtag o por n-gramas de 1 a 3 palabras del texto), `lang_name`, y en Mastodon `author_age_days` (antigüedad de la cuenta al publicar) |
+| `edits` | `lang`, `project`, `entities` (el artículo trata de la entidad) |
+| `news` | `event_desc`, `root_desc`, `quad_label` (cooperación o conflicto, verbal o material), `place_country`, `place_iso2`, `continent`, nombres de país y tipo de los actores, `entities` (actores y país del lugar) |
+
+Para evitar falsos positivos, en el texto libre no se buscan nombres de menos de 4 letras ni nombres ambiguos (`Chad`, `Jordan`, `Georgia`, `Turkey`, `Apple`, ...); esos solo cuentan como hashtag o título.
+
+### Transformación
+
+**1. Temas por ventana (`curated.topic_windows` → Cassandra `metrics_by_topic`).** Un tema es un hashtag (`#ukraine`) o una entidad (`Ukraine`). Por cada tema, fuente y ventana de 15 minutos se cuentan los eventos y los autores distintos. Para Wikipedia solo cuentan las ediciones humanas a artículos. Después se calcula el **z-score** de cada ventana contra las 96 anteriores (24 h) del mismo tema y fuente, más una fuente `all` que suma las cuatro:
+
+```
+z = (eventos − media) / max(desviación, √media, 1)
+```
+
+Las ventanas sin eventos cuentan como cero, así que la media y la varianza se calculan con sumas entre 96 y no con un promedio de las ventanas guardadas. El piso de la desviación evita que un tema nuevo con 3 menciones dé un z-score infinito.
+
+**2. Artículos por hora (`curated.article_hours` → Cassandra `edits_by_article`).** Por artículo y hora: ediciones humanas y de bots, editores distintos, ediciones anónimas, reversiones y bytes cambiados. Es la base para detectar guerras de ediciones.
+
+**3. Grupos de casi-duplicados (`curated.clusters` → Cassandra `clusters_by_day`).** Detecta textos casi idénticos publicados por cuentas distintas en la misma hora, una de las señales clásicas de comportamiento coordinado:
+
+1. Se normaliza el texto (sin URLs, menciones, signos ni acentos) y se descartan los posts de menos de 40 caracteres.
+2. Las copias exactas se agrupan por el hash del texto. LSH solo compara un representante por texto: una cadena copiada 10,000 veces no genera 10⁸ pares.
+3. **MinHash + LSH** (Spark ML) sobre trigramas de palabras encuentra pares con similitud de Jaccard ≥ 0.7 publicados con menos de 10 minutos de diferencia.
+4. Los pares se unen en grupos (componentes conexas por propagación de la etiqueta mínima).
+5. Se guardan los grupos con 3 o más posts de 2 o más cuentas, con su tamaño, número de cuentas, variantes del texto, duración, fuentes, idiomas y hashtags.
+
+**4. Grafo (Neo4j).**
+
+```mermaid
+flowchart LR
+    A((Account)) -->|USED n| H((Hashtag))
+    H -->|CO_OCCURS n| H
+    A -->|MENTIONS n| EN((Entity))
+    H -->|REFERS_TO| EN
+    A -->|SIMILAR clusters| A
+    U((Editor)) -->|EDITED n, reverts| AR((Article))
+    AR -->|ABOUT| EN
+    D((Domain)) -->|COVERS n, tone| EN
+```
+
+Es la base para los algoritmos de la Etapa 5: comunidades de cuentas que publican lo mismo (`SIMILAR`), centralidad de hashtags (`CO_OCCURS`) y qué medios cubren qué entidades y con qué tono (`COVERS`). Las cuentas y los editores son seudónimos.
+
+### Esquema de `curated`
+
+| Colección | Llave | Caduca | Campos principales |
+| --- | --- | --- | --- |
+| `posts` | seudónimo del post | 7 días | `raw_id`, `source`, `author`, `ts`, `text`, `lang`, `hashtags`, `mentions`, `domains`, `entities`, `deleted`, `versions` |
+| `edits` | `meta.id` | 30 días | `raw_id`, `wiki`, `lang`, `title`, `ts`, `editor`, `anon`, `bot`, `delta`, `is_revert`, `entities` |
+| `news` | `GLOBALEVENTID` | No | `raw_id`, `event_date`, `ts`, códigos y descripciones CAMEO, `goldstein`, `avg_tone`, actores, lugar, `domain`, `entities` |
+| `topic_windows` | tema, fuente y ventana | No | `events`, `authors`, `kind`, `qid` |
+| `article_hours` | wiki, título y hora | No | `edits`, `bot_edits`, `editors`, `anon_edits`, `reverts`, `bytes_changed` |
+| `clusters` | id del grupo | No | `size`, `authors`, `variants`, `first_seen`, `last_seen`, `members`, `posts` |
+| `quality` | fuente y tramo | No | `raw`, `curated`, `discarded`, `with_entities`, nulos por campo |
+
+Cada documento limpio conserva el **`raw_id`** del evento del que salió: es la liga para rastrear un dato desde la ingesta hasta el análisis (Etapa 5). `posts`, `edits` y `news` están repartidas entre los shards por hash del `_id`, como `raw`.
+
+### Calidad de datos
+
+`curate` guarda en `curated.quality`, por fuente y tramo, cuántos eventos crudos entraron, cuántos documentos limpios salieron, cuántos se descartaron (duplicados, versiones anteriores, eventos sin interés), cuántos quedaron ligados a alguna entidad y los nulos por campo. Resumen:
+
+```bash
+docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authenticationDatabase admin --quiet --eval '
+  db.getSiblingDB("curated").quality.aggregate([{ $group: { _id: "$source",
+    raw: { $sum: "$raw" }, curated: { $sum: "$curated" }, discarded: { $sum: "$discarded" },
+    with_entities: { $sum: "$with_entities" } } }]).forEach(printjson)'
+```
+
+### Pruebas
+
+| Archivo | Qué comprueba |
+| --- | --- |
+| [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
+| [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
+
+Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos:
+
+```bash
+docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py
+docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_pipeline.py
+```
+
 ## Limitaciones
 
 - **Una sola máquina física.** Las réplicas protegen contra la caída de procesos o nodos, no contra el apagado del equipo. Las pruebas de fallo se hacen a nivel de contenedor. El despliegue de referencia corre en una laptop que no está encendida 24/7. Al volver a encenderla, los consumidores recuperan lo que se perdió (ver la siguiente limitación).
@@ -652,6 +829,9 @@ docker exec tw-mongo-router mongosh -u admin -p <contraseña> --authenticationDa
 - **Sin TLS.** Las conexiones no van cifradas: todo corre en la red interna de Docker o en `127.0.0.1`. Habría que agregarlo antes de exponer cualquier servicio.
 - **Interfaz de Spark sin login.** El puerto 8080 solo se abre en `127.0.0.1`.
 - **Espacio en disco.** Con el TTL de 7 días, el oplog limitado a 2 GB por nodo y Kafka con 24 h de retención, el proyecto se estabiliza en unos 120 GB.
+- **Diccionario de entidades acotado.** Solo se reconocen las ≈ 850 entidades de `entities.csv`; los temas fuera de él se siguen por hashtag, pero no se cruzan entre fuentes. El texto en idiomas sin espacios (japonés, chino) solo se liga por hashtag.
+- **Grupos por hora.** Los casi-duplicados se buscan dentro de cada hora: dos copias publicadas a las 10:59 y a las 11:01 quedan en grupos distintos.
+- **Conteos del grafo.** Los contadores de Neo4j se suman en cada corrida. Si un job se interrumpe después de escribir en Neo4j y antes de guardar su estado, ese tramo se cuenta dos veces. `SIMILAR` no tiene este problema porque guarda conjuntos.
 - **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio. Además, el cursor vive en Kafka, que guarda 24 h: si el sistema está apagado más tiempo, la captura retoma desde el momento actual.
 
 ## Preguntas de análisis

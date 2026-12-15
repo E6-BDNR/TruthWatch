@@ -122,7 +122,7 @@ services:
     <<: *spark-worker
     container_name: tw-spark-worker-2
 
-  # Driver de los jobs de la capa analítica: corre curate -> transform -> graph cada 30 min.
+  # Driver de los jobs de la capa analítica: corre curate -> transform -> graph -> analysis cada 30 min.
   # work-dir guarda los conectores descargados para no depender de internet al reiniciar.
   processing:
     <<: *spark
@@ -136,6 +136,23 @@ services:
       - ./data:/data:ro
       - spark-work:/opt/spark/work-dir
     depends_on: [spark-master, mongo-router, cassandra-3, neo4j]
+
+  # Etapa 5: dashboard (Streamlit) y generador del reporte. Solo lectura en las tres bases.
+  # Escucha en localhost del servidor; se publica en la tailnet con `tailscale serve`.
+  dashboard:
+    build: ./dashboard
+    container_name: tw-dashboard
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      MONGO_ANALYST_PASSWORD: ${MONGO_ANALYST_PASSWORD:?falta en .env}
+      CASSANDRA_WEB_PASSWORD: ${CASSANDRA_WEB_PASSWORD:?falta en .env}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?falta en .env}
+      TW_REPO: /repo
+    ports: ["127.0.0.1:8501:8501"]
+    # report.py escribe aquí las gráficas y el bloque de resultados del README
+    volumes: [./docs:/repo/docs, ./README.md:/repo/README.md]
+    depends_on: [mongo-router, cassandra-3, neo4j]
 
   # Se levantan uno tras otro: Cassandra no admite que varios nodos se unan a la vez
   cassandra-1:

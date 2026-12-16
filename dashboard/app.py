@@ -156,7 +156,9 @@ def section(load, render, what):
 
 def chart(c):
     # Streamlit usa autosize "fit": la altura incluiría título, leyenda y ejes y aplastaría las barras
-    c = c.properties(autosize=alt.AutoSizeParams(type="fit-x", contains="padding"))
+    # el margen derecho deja espacio a la etiqueta de valor de la barra más larga
+    c = c.properties(autosize=alt.AutoSizeParams(type="fit-x", contains="padding"),
+                     padding={"left": 5, "top": 5, "bottom": 5, "right": 60})
     with st.container(border=True):
         st.altair_chart(c, use_container_width=True, theme=None)
 

@@ -194,6 +194,17 @@ def as_list(v):
     return ", ".join(map(str, v)) if isinstance(v, (list, tuple)) else ("" if v is None else str(v))
 
 
+def source_list(v):
+    """Lista de fuentes con su nombre para mostrar (bluesky → Bluesky)."""
+    return as_list([charts.SOURCE_NAMES.get(x, x) for x in v]) if isinstance(v, (list, tuple)) else as_list(v)
+
+
+# Nombres para mostrar de valores internos
+TOPIC_KINDS = {"entity": "Entidad", "hashtag": "Hashtag"}
+STAGE_NAMES = {"raw": "Crudo", "curated": "Limpio", "topic_window": "Tema por ventana", "article_hours": "Artículo por hora",
+               "metric": "Métrica", "insight": "Resultado", "alert": "Alerta"}
+
+
 # ------------------------------------------------------------------ Encabezado
 
 analysis_at = ""
@@ -273,10 +284,6 @@ with tabs[1]:
     def render_alerts(al):
         chart(charts.alerts_bar(al))
         al = al.sort_values("score", ascending=False)
-        table(al, ["topic", "kind", "score", "signals", "day", "peak_z", "cl_authors", "war_article", "r_news_social"],
-              {"topic": "Tema", "kind": "Señal principal", "score": "Puntuación", "signals": "Señales", "day": "Día",
-               "peak_z": "z máximo", "cl_authors": "Cuentas en el grupo", "war_article": "Artículo en disputa", "r_news_social": "Correlación con noticias"},
-              {"Día": st.column_config.DateColumn(format="DD MMM")})
         topic = st.selectbox("Ver la evidencia de un tema", al.topic.unique())
         a = al[al.topic == topic].iloc[0]
         K = charts.KIND_COLORS
@@ -285,6 +292,11 @@ with tabs[1]:
               ("Wikipedia", f"{a.get('s_wiki', 0):.0%}", K["wikipedia"]),
               ("Sin noticias", "Sí" if a.get("s_organic", 0) else "No", K["pico_sin_noticias"])])
         section(lambda: cached(data.topic_series, topic), lambda s: chart(charts.topic_timeline(s, topic)), f"la serie de {topic}")
+        st.subheader("Todas las alertas")
+        table(al, ["topic", "kind", "score", "signals", "day", "peak_z", "cl_authors", "war_article", "r_news_social"],
+              {"topic": "Tema", "kind": "Señal principal", "score": "Puntuación", "signals": "Señales", "day": "Día",
+               "peak_z": "z máximo", "cl_authors": "Cuentas en el grupo", "war_article": "Artículo en disputa", "r_news_social": "Correlación con noticias"},
+              {"Día": st.column_config.DateColumn(format="DD MMM")})
 
     section(lambda: cached(data.alerts), render_alerts, "alertas")
 
@@ -298,14 +310,16 @@ with tabs[2]:
     def render_spikes(sp):
         chart(charts.spikes_bar(sp))
         allsp = sp[sp.source == "all"].sort_values("peak_z", ascending=False).copy()
-        allsp["sources_up"] = allsp.sources_up.apply(as_list)
+        allsp["sources_up"] = allsp.sources_up.apply(source_list)
+        allsp["kind"] = allsp.kind.map(lambda k: TOPIC_KINDS.get(k, k))
+        topic = st.selectbox("Ver la serie de un tema", allsp.topic.unique(), key="spike_topic")
+        section(lambda: cached(data.topic_series, topic), lambda s: chart(charts.topic_timeline(s, topic)), f"la serie de {topic}")
+        st.subheader("Todos los episodios")
         table(allsp, ["topic", "kind", "start", "windows", "peak_z", "peak_events", "baseline_at_peak", "events", "sources_up"],
               {"topic": "Tema", "kind": "Tipo", "start": "Inicio", "windows": "Ventanas", "peak_z": "z máximo", "peak_events": "Eventos en el pico",
                "baseline_at_peak": "Línea base", "events": "Eventos del episodio", "sources_up": "Fuentes que subieron"},
               {"Inicio": st.column_config.DatetimeColumn(format="DD MMM HH:mm"), "z máximo": st.column_config.NumberColumn(format="%.1f"),
                "Línea base": st.column_config.NumberColumn(format="%.1f")})
-        topic = st.selectbox("Ver la serie de un tema", allsp.topic.unique(), key="spike_topic")
-        section(lambda: cached(data.topic_series, topic), lambda s: chart(charts.topic_timeline(s, topic)), f"la serie de {topic}")
 
     section(lambda: cached(data.insight, "insight_spikes"), render_spikes, "picos")
 
@@ -320,7 +334,7 @@ with tabs[3]:
         chart(charts.clusters_scatter(cl))
         cl = cl.copy()
         cl["hashtags"] = cl.hashtags.apply(lambda h: as_list(["#" + x for x in h]) if isinstance(h, (list, tuple)) else "")
-        cl["sources"] = cl.sources.apply(as_list)
+        cl["sources"] = cl.sources.apply(source_list)
         cl["langs"] = cl.langs.apply(as_list)
         table(cl, ["first_seen", "authors", "size", "variants", "span_s", "sources", "langs", "hashtags", "score"],
               {"first_seen": "Primer post", "authors": "Cuentas", "size": "Posts", "variants": "Variantes", "span_s": "Duración (s)",
@@ -339,7 +353,7 @@ with tabs[3]:
 
     st.subheader("Comunidades de cuentas (Neo4j · WCC)")
     section(lambda: cached(data.account_communities, ttl=900),
-            lambda c: table(c.assign(sources=c.sources.apply(as_list)), ["community", "accounts", "links", "max_shared", "sources"],
+            lambda c: table(c.assign(sources=c.sources.apply(source_list)), ["community", "accounts", "links", "max_shared", "sources"],
                             {"community": "Comunidad", "accounts": "Cuentas", "links": "Pares similares", "max_shared": "Máx. grupos compartidos", "sources": "Fuentes"}),
             "comunidades del grafo")
 
@@ -370,15 +384,16 @@ with tabs[5]:
 
     def render_cross(cx):
         chart(charts.patterns_bar(cx))
+        pick = st.selectbox("Ver una entidad", cx.sort_values("social_events", ascending=False).topic.unique())
+        qid = cx[cx.topic == pick].iloc[0]["qid"]
+        section(lambda: cached(data.entity_hourly, qid), lambda h: chart(charts.entity_overlay(h, pick)), f"la serie de {pick}")
+        st.subheader("Todas las entidades")
         table(cx.sort_values("social_events", ascending=False),
               ["topic", "pattern", "r_social_wiki", "lag_social_wiki", "r_news_social", "lag_news_social", "social_events", "wiki_events", "news_events"],
               {"topic": "Entidad", "pattern": "Patrón", "r_social_wiki": "r redes→wiki", "lag_social_wiki": "Desfase (h)",
                "r_news_social": "r noticias→redes", "lag_news_social": "Desfase (h) ", "social_events": "Eventos en redes",
                "wiki_events": "Ediciones", "news_events": "Noticias"},
               {"r redes→wiki": st.column_config.NumberColumn(format="%.2f"), "r noticias→redes": st.column_config.NumberColumn(format="%.2f")})
-        pick = st.selectbox("Ver una entidad", cx.sort_values("social_events", ascending=False).topic.unique())
-        qid = cx[cx.topic == pick].iloc[0]["qid"]
-        section(lambda: cached(data.entity_hourly, qid), lambda h: chart(charts.entity_overlay(h, pick)), f"la serie de {pick}")
 
     section(lambda: cached(data.insight, "insight_cross"), render_cross, "correlaciones entre plataformas")
 
@@ -461,7 +476,7 @@ with tabs[8]:
             for col, step in zip(cols, steps.itertuples()):
                 with col:
                     n, name = step.stage.split("-", 1)
-                    st.markdown(f'<div class="tw-step"><span class="tw-step-n">{int(n)}</span><span class="tw-step-name">{name.replace("_", " ")}</span>'
+                    st.markdown(f'<div class="tw-step"><span class="tw-step-n">{int(n)}</span><span class="tw-step-name">{STAGE_NAMES.get(name, name.replace("_", " "))}</span>'
                                 f'<span class="tw-step-loc">{step.location}</span></div>', unsafe_allow_html=True)
                     st.json(json.loads(step.doc), expanded=1)
 

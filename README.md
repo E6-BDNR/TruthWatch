@@ -951,7 +951,7 @@ Cada etapa resume la anterior. Millones de eventos crudos se reducen a unas cuan
 
 ### Dashboard
 
-[`dashboard/app.py`](dashboard/app.py) (Streamlit + Altair) lee las tres bases con usuarios de solo lectura: `analyst` en MongoDB y `web_reader` en Cassandra, este con consistencia `ONE` para seguir respondiendo aunque caigan dos nodos. Cada pestaña responde una pregunta y pone la tabla con los datos junto a la gráfica:
+[`dashboard/app.py`](dashboard/app.py) (Streamlit + Altair) lee las tres bases con usuarios de solo lectura: `analyst` en MongoDB y `web_reader` en Cassandra, este con consistencia `ONE` para seguir respondiendo aunque caigan dos nodos. Arriba de las pestañas, un tablero de evidencias une los temas con más evidencia con las señales que los pusieron en revisión. Cada pestaña responde una pregunta y pone la tabla con los datos junto a la gráfica:
 
 | Pestaña | Contenido |
 | --- | --- |

@@ -234,7 +234,7 @@ def clean_wikimedia(raw: DataFrame) -> DataFrame:
         F.col("received_at"),
         pseudonym(F.col("user")).alias("editor"),
         # Ediciones sin cuenta: IP o cuenta temporal (empieza con ~)
-        (F.col("user").rlike(IP) | F.col("user").startswith("~")).alias("anon"),
+        F.coalesce(F.col("user").rlike(IP) | F.col("user").startswith("~"), F.lit(False)).alias("anon"),
         F.coalesce(F.col("bot"), F.lit(False)).alias("bot"),
         F.coalesce(F.col("minor"), F.lit(False)).alias("minor"),
         old.alias("len_old"),

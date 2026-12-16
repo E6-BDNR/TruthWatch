@@ -39,6 +39,23 @@ def date_json(dt):
     return '{"$date": {"$numberLong": "%d"}}' % int(dt.timestamp() * 1000)
 
 
+SINGLE = "com.mongodb.spark.sql.connector.read.partitioner.SinglePartitionPartitioner"
+MIN_DOCS = 10      # con menos documentos en la colección, el particionador por omisión falla
+with_data = set()  # colecciones que ya pasaron de MIN_DOCS: no se vuelven a sondear
+
+
+def has_data(spark, db, coll):
+    """El particionador por omisión falla ($bucketAuto con 0 buckets) si la colección completa tiene
+    0 o 1 documentos, como en la primera corrida de un despliegue nuevo. Ahí se lee en una sola partición."""
+    if (db, coll) not in with_data:
+        probe = (spark.read.format("mongodb").option("connection.uri", mongo_uri()).option("database", db)
+                 .option("collection", coll).option("partitioner", SINGLE)
+                 .option("aggregation.pipeline", '[{"$limit": %d}]' % MIN_DOCS))
+        if probe.load().count() >= MIN_DOCS:
+            with_data.add((db, coll))
+    return (db, coll) in with_data
+
+
 def read_mongo(spark, db, coll, schema=None, match=None):
     """Lee una colección. `match` es un $match en JSON que MongoDB aplica antes de mandar datos."""
     r = (
@@ -47,6 +64,8 @@ def read_mongo(spark, db, coll, schema=None, match=None):
         .option("database", db)
         .option("collection", coll)
     )
+    if not has_data(spark, db, coll):
+        r = r.option("partitioner", SINGLE)
     if match:
         r = r.option("aggregation.pipeline", '[{"$match": %s}]' % match)
     if schema is not None:

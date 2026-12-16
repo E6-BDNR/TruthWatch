@@ -34,6 +34,18 @@ CLUSTERS = T.StructType([T.StructField(n, t) for n, t in [
 MAX_TAGS = 10  # un post con 30 hashtags genera 435 pares: es spam, no co-ocurrencia
 
 
+def human_edits(edits):
+    """Ediciones humanas en artículos."""
+    return edits.where("namespace = 0 AND NOT bot AND type IN ('edit', 'new')").withColumn("akey", F.concat_ws("|", "wiki", "title"))
+
+
+def edited_by(human):
+    """Editor -> artículo. Si Wikipedia suprimió el usuario no hay Editor: un id comodín uniría artículos sin relación."""
+    return human.where("editor IS NOT NULL").groupBy("editor", "akey", "wiki", "title").agg(
+        F.count("*").alias("n"), F.sum(F.col("is_revert").cast("int")).alias("reverts"), F.max(F.col("anon").cast("int")).alias("anon")
+    )
+
+
 def load(spark, start, end):
     posts = read_window(spark, "curated", "posts", "received_at", start, end, POSTS).where("NOT deleted").cache()
     edits = read_window(spark, "curated", "edits", "received_at", start, end, EDITS)
@@ -74,17 +86,14 @@ def load(spark, start, end):
         MERGE (h)-[:REFERS_TO]->(e)""")
 
     # Wikipedia: solo ediciones humanas en artículos
-    human = edits.where("namespace = 0 AND NOT bot AND type IN ('edit', 'new')").withColumn("akey", F.concat_ws("|", "wiki", "title"))
-    edited = human.groupBy("editor", "akey", "wiki", "title").agg(
-        F.count("*").alias("n"), F.sum(F.col("is_revert").cast("int")).alias("reverts"), F.max(F.col("anon").cast("int")).alias("anon")
-    )
-    write_neo4j(edited, """
+    human = human_edits(edits)
+    write_neo4j(edited_by(human), """
         MERGE (u:Editor {id: event.editor}) SET u.anon = event.anon = 1
         MERGE (p:Article {key: event.akey}) ON CREATE SET p.wiki = event.wiki, p.title = event.title
         MERGE (u)-[r:EDITED]->(p) SET r.n = coalesce(r.n, 0) + event.n, r.reverts = coalesce(r.reverts, 0) + event.reverts""")
-    about = human.select("akey", F.explode("entities").alias("qid")).distinct()
+    about = human.select("akey", "wiki", "title", F.explode("entities").alias("qid")).distinct()
     entity_edges(about, """
-        MERGE (p:Article {key: event.akey})
+        MERGE (p:Article {key: event.akey}) ON CREATE SET p.wiki = event.wiki, p.title = event.title
         MERGE (e:Entity {qid: event.qid}) SET e.label = event.label, e.kind = event.kind
         MERGE (p)-[:ABOUT]->(e)""")
 

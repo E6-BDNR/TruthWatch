@@ -583,6 +583,10 @@ Al arrancar o reconectarse, cada consumidor lee en Kafka el último evento que p
 | Mastodon | `min_id` del último post de cada instancia; la API pagina hacia adelante. |
 | GDELT | Los archivos se llaman con su fecha (`YYYYMMDDHHMMSS`, cada 15 min), así que descarga todos los que falten desde el último `DATEADDED`. |
 
+**Nunca más de 7 días atrás.** Kafka borra por segmentos y nunca el activo, así que el último evento sigue ahí aunque el sistema haya estado apagado semanas. Sin un límite, GDELT y Mastodon (que guardan todo su histórico) recuperarían todo ese tiempo, y como `received_at` es la hora de llegada, esos eventos viejos se quedarían 7 días más en `raw`. Por eso cada consumidor acota su cursor a la retención de `raw` (`RETENTION` en [`ingestion/common.py`](ingestion/common.py)).
+
+**Límite de Mastodon.** Cada instancia permite 300 peticiones cada 5 minutos por IP. Al ponerse al día, el consumidor pide una página por segundo; si se acaba la cuota espera a `X-RateLimit-Reset` (o `Retry-After`) en lugar de reconectar.
+
 `tests/cursor.sh` apaga los consumidores de Bluesky y Wikimedia 2 minutos y cuenta los eventos por minuto **según la hora del evento**. Los minutos en que estuvieron apagados quedan igual de llenos que los demás:
 
 ```
@@ -643,9 +647,12 @@ En ningún caso se perdió ni se duplicó un evento. La última prueba muestra e
 
 ### Cómo correr las pruebas
 
+`carga.sh` espera mientras sigan llegando eventos y solo da por perdidos los que faltan tras `ESPERA` segundos sin avance (tope total: `MAXIMO`, 3600 s). Siempre borra sus eventos de prueba, aunque falle, y avisa si el sink tiene atraso de eventos reales, porque entonces el caudal medido incluye ese atraso.
+
 ```bash
 ./tests/carga.sh 100000           # carga sin fallas
 ./tests/carga.sh 300000 mongo     # también: router, kafka, sink, shard
+ESPERA=300 ./tests/carga.sh 100000   # segundos sin eventos nuevos antes de darlos por perdidos (180)
 ./tests/cursor.sh 120             # apaga los consumidores 2 minutos
 docker exec tw-mongo-router mongosh -u admin -p <contraseña> --authenticationDatabase admin \
   --eval "$(cat tests/consultas.js)"
@@ -832,7 +839,7 @@ docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --maste
 - **Diccionario de entidades acotado.** Solo se reconocen las ≈ 850 entidades de `entities.csv`; los temas fuera de él se siguen por hashtag, pero no se cruzan entre fuentes. El texto en idiomas sin espacios (japonés, chino) solo se liga por hashtag.
 - **Grupos por hora.** Los casi-duplicados se buscan dentro de cada hora: dos copias publicadas a las 10:59 y a las 11:01 quedan en grupos distintos.
 - **Conteos del grafo.** Los contadores de Neo4j se suman en cada corrida. Si un job se interrumpe después de escribir en Neo4j y antes de guardar su estado, ese tramo se cuenta dos veces. `SIMILAR` no tiene este problema porque guarda conjuntos.
-- **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio. Además, el cursor vive en Kafka, que guarda 24 h: si el sistema está apagado más tiempo, la captura retoma desde el momento actual.
+- **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio (Jetstream, unas horas o días; Wikimedia, unos 7 días) y ningún consumidor pide más de 7 días atrás. Si Kafka pierde el último evento de una fuente (por ejemplo, al borrar sus volúmenes), la captura retoma desde el momento actual.
 
 ## Preguntas de análisis
 

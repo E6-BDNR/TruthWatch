@@ -97,7 +97,7 @@ def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=Non
     n = max(len(df), 1)
     base = alt.Chart(df).encode(
         y=alt.Y(f"{y}:N", sort=sort, title=None, axis=alt.Axis(labelLimit=260)),
-        x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format) if x_format else alt.Undefined),
+        x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format, tickMinStep=1 if x_format == ",d" else alt.Undefined) if x_format else alt.Undefined),
         tooltip=tooltip or [y, x],
     )
     bars = base.mark_bar(size=12, color=color or SERIES[0])

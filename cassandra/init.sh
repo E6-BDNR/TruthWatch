@@ -6,11 +6,26 @@ set -a; source .env; set +a
 
 docker compose up -d --wait cassandra-1 cassandra-2 cassandra-3
 
-cql() { docker exec -i tw-cassandra-1 cqlsh -u "$1" -p "$2" "${@:3}" 2>&1 | { grep -v -E "^(Warning|Recommendation)" || true; }; }
+# Timeout de 60 s: un CREATE TABLE puede tardar más de los 10 s por omisión mientras los nodos acuerdan el esquema
+cql() { docker exec -i tw-cassandra-1 cqlsh --request-timeout=60 -u "$1" -p "$2" "${@:3}" 2>&1 | { grep -v -E "^(Warning|Recommendation)" || true; }; }
+# Copia los usuarios a los 3 nodos; sin esto, un nodo puede no reconocer a admin
+repair_auth() { for n in 1 2 3; do docker exec tw-cassandra-$n nodetool repair --full system_auth &>/dev/null; done; }
+# Un fallo aislado de login no significa que admin no exista: se reintenta antes de decidir
+admin_ok() {
+  for _ in $(seq 1 10); do
+    docker exec tw-cassandra-1 cqlsh -u admin -p "$CASSANDRA_SUPERUSER_PASSWORD" -e "SELECT now() FROM system.local" &>/dev/null && return 0
+    sleep 3
+  done
+  return 1
+}
 
-# La primera vez entramos con el usuario por defecto, creamos admin y desactivamos el original
-if ! docker exec tw-cassandra-1 cqlsh -u admin -p "$CASSANDRA_SUPERUSER_PASSWORD" -e "SELECT now() FROM system.local" &>/dev/null; then
-  cql cassandra cassandra -e "CREATE ROLE admin WITH PASSWORD = '$CASSANDRA_SUPERUSER_PASSWORD' AND SUPERUSER = true AND LOGIN = true"
+# La primera vez: replicar system_auth en los 3 nodos ANTES de crear admin, luego desactivar el usuario por defecto
+if ! admin_ok; then
+  cql cassandra cassandra -e "ALTER KEYSPACE system_auth WITH replication = {'class': 'NetworkTopologyStrategy', 'dc1': 3}"
+  repair_auth
+  cql cassandra cassandra -e "CREATE ROLE IF NOT EXISTS admin WITH PASSWORD = '$CASSANDRA_SUPERUSER_PASSWORD' AND SUPERUSER = true AND LOGIN = true"
+  repair_auth
+  admin_ok || { echo "admin no pudo entrar después de crearlo" >&2; exit 1; }
   cql admin "$CASSANDRA_SUPERUSER_PASSWORD" -e "ALTER ROLE cassandra WITH SUPERUSER = false AND LOGIN = false"
 fi
 
@@ -61,6 +76,6 @@ cql admin "$CASSANDRA_SUPERUSER_PASSWORD" <<CQL
   GRANT SELECT ON KEYSPACE truthwatch TO web_reader;
 CQL
 
-# Replica los usuarios en los 3 nodos
-for n in 1 2 3; do docker exec tw-cassandra-$n nodetool repair system_auth &>/dev/null; done
+# Replica los roles nuevos en los 3 nodos
+repair_auth
 cql admin "$CASSANDRA_SUPERUSER_PASSWORD" -e "LIST ROLES"

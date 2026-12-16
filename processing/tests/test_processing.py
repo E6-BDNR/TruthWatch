@@ -14,6 +14,7 @@ from pyspark.sql import SparkSession, functions as F  # noqa: E402
 
 from clean import BLUESKY, GDELT, GDELT_COLUMNS, MASTODON, WIKIMEDIA, bluesky_gone_accounts, clean_bluesky, clean_gdelt, clean_mastodon, clean_wikimedia  # noqa: E402
 from enrich import Static, enrich_edits, enrich_news, enrich_posts  # noqa: E402
+from graph import edited_by, human_edits  # noqa: E402
 from transform import article_hours, clusters, components, topic_windows, zscores  # noqa: E402
 
 T0 = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -144,6 +145,16 @@ class Processing(unittest.TestCase):
 
         hours = article_hours(enrich_edits(clean_wikimedia(raw), self.st)).collect()
         self.assertEqual({(h["wiki"], h["edits"], h["bot_edits"], h["reverts"]) for h in hours}, {("enwiki", 1, 1, 1), ("eswiki", 1, 0, 1)})
+
+    def test_wikimedia_without_user(self):
+        # Wikipedia suprime a veces el usuario: la edición cuenta, pero no crea un nodo Editor con id nulo
+        edits = enrich_edits(clean_wikimedia(self.df([wiki("5", "Ukraine", None), wiki("6", "Ukraine", "Persona")], WIKIMEDIA)), self.st)
+        out = {r["_id"]: r for r in edits.collect()}
+        self.assertIsNone(out["5"]["editor"])
+        self.assertIs(out["5"]["anon"], False)
+        human = human_edits(edits)
+        self.assertEqual({r["_id"] for r in human.collect()}, {"5", "6"})  # el artículo y sus entidades no se pierden
+        self.assertEqual([(r["editor"] is None, r["n"]) for r in edited_by(human).collect()], [(False, 1)])
 
     # ---------------------------------------------------------------- GDELT
 

@@ -15,6 +15,7 @@ FONT = "system-ui, -apple-system, Segoe UI, sans-serif"
 INK, INK_2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 NEUTRAL = "#c2c2c2"
+SINGLE = SERIES[0]  # gráficas de una sola serie (sin entidad que identificar)
 PAPER = "#f3ecd8"  # notas del tablero de evidencias
 TITLE_SIZE, LABEL_SIZE = 14, 11
 
@@ -61,12 +62,13 @@ alt.themes.register("truthwatch", theme)
 alt.themes.enable("truthwatch")
 alt.data_transformers.disable_max_rows()
 
-# Modo oscuro del dashboard: los mismos ocho tonos escalonados para el fondo oscuro (validados
-# contra #141c2e: ΔE CVD ≥ 10.1 entre adyacentes y contraste ≥ 3:1). El reporte sigue en claro.
+# Modo oscuro del dashboard ("noir": casi negro, papel y ámbar): los mismos ocho tonos escalonados para
+# fondo oscuro (ΔE CVD ≥ 10.1 entre adyacentes; contraste ≥ 4.7:1 contra #1f1a15). El reporte sigue en claro.
 DARK = {
-    "INK": "#e8ecf4", "INK_2": "#9aa4b8", "GRID": "#222b3f", "AXIS": "#3a455c", "SURFACE": "#141c2e", "NEUTRAL": "#5b6680",
+    "INK": "#ece3d0", "INK_2": "#b3a68f", "GRID": "#2a231c", "AXIS": "#4a3f33", "SURFACE": "#1f1a15", "NEUTRAL": "#7a6d5c",
+    "SINGLE": "#d9a441",
     "SERIES": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-    "ORDINAL": ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7"],
+    "ORDINAL": ["#7a5418", "#9c6c1f", "#bf8628", "#d9a441", "#e8c27a"],
     "DIVERGING": {"neg": "#eb6263", "pos": "#338ced"},
     "TITLE_SIZE": 15, "LABEL_SIZE": 12, "PAPER": "#ece3c9",
 }
@@ -84,7 +86,7 @@ def set_mode(mode):
     alt.themes.enable("truthwatch")  # el tema lee los colores al aplicarse
 
 
-_LIGHT = {"INK": INK, "INK_2": INK_2, "GRID": GRID, "AXIS": AXIS, "SURFACE": SURFACE, "NEUTRAL": NEUTRAL,
+_LIGHT = {"INK": INK, "INK_2": INK_2, "GRID": GRID, "AXIS": AXIS, "SURFACE": SURFACE, "NEUTRAL": NEUTRAL, "SINGLE": SINGLE,
           "SERIES": list(SERIES), "ORDINAL": list(ORDINAL), "DIVERGING": dict(DIVERGING),
           "TITLE_SIZE": TITLE_SIZE, "LABEL_SIZE": LABEL_SIZE, "PAPER": PAPER}
 
@@ -101,7 +103,7 @@ def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=Non
         x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format, tickMinStep=1 if x_format == ",d" else alt.Undefined) if x_format else alt.Undefined),
         tooltip=tooltip or [y, x],
     )
-    bars = base.mark_bar(size=12, color=color or SERIES[0])
+    bars = base.mark_bar(size=12, color=color or SINGLE)
     text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=LABEL_SIZE).encode(text=label or alt.Text(f"{x}:Q", format=x_format or ",.1f"))
     return (bars + text).properties(title=_title(title, subtitle), width=560, height=height or min(26 * n + 10, 520))
 
@@ -133,7 +135,7 @@ def topic_timeline(series: pd.DataFrame, topic: str, z_threshold=4.0):
     lines = alt.Chart(long).mark_line().encode(
         x="window_start:T",
         y=alt.Y("valor:Q", title="Eventos por 15 min"),
-        color=alt.Color("serie:N", scale=alt.Scale(domain=names, range=[SERIES[0], NEUTRAL]), title=None,
+        color=alt.Color("serie:N", scale=alt.Scale(domain=names, range=[SINGLE, NEUTRAL]), title=None,
                         legend=alt.Legend(symbolType="stroke", symbolStrokeWidth=2)),
         strokeDash=alt.condition(alt.datum.serie == names[1], alt.value([4, 3]), alt.value([1, 0])),
     )
@@ -259,7 +261,7 @@ def quality_bars(q: pd.DataFrame):
     return alt.Chart(df).mark_bar(size=14, stroke=SURFACE, strokeWidth=2).encode(
         y=alt.Y("fuente:N", title=None, sort=["Bluesky", "Wikipedia", "Mastodon", "GDELT (noticias)"]),
         x=alt.X("documentos:Q", title="Eventos crudos procesados", stack="zero", axis=alt.Axis(format="~s", labelExpr="datum.value == 0 ? '0' : datum.label")),
-        color=alt.Color("estado:N", scale=alt.Scale(domain=["Limpios en curated", "Descartados"], range=[SERIES[0], NEUTRAL]), title=None),
+        color=alt.Color("estado:N", scale=alt.Scale(domain=["Limpios en curated", "Descartados"], range=[SINGLE, NEUTRAL]), title=None),
         order=alt.Order("estado:N", sort="descending"),
         tooltip=[alt.Tooltip("fuente:N", title="Fuente"), alt.Tooltip("estado:N", title="Estado"), alt.Tooltip("documentos:Q", title="Documentos", format=",")],
     ).properties(title=_title("Del evento crudo al dato limpio", "Descartados: duplicados, versiones anteriores y eventos sin interés analítico"),

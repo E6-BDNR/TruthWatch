@@ -11,8 +11,8 @@ toolbarMode = "viewer"
 
 [theme]
 base = "dark"
-primaryColor = "#338ced"
-backgroundColor = "#0b1120"
-secondaryBackgroundColor = "#141c2e"
-textColor = "#e8ecf4"
+primaryColor = "#d9a441"
+backgroundColor = "#14110e"
+secondaryBackgroundColor = "#1f1a15"
+textColor = "#ece3d0"
 font = "sans serif"

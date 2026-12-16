@@ -28,8 +28,8 @@ charts.set_mode("dark")
 st.markdown(
     """<style>
     :root {
-        --tw-bg: #0b1120; --tw-card: #141c2e; --tw-line: #232c40; --tw-line-2: #2e3850;
-        --tw-ink: #e8ecf4; --tw-ink-2: #9aa4b8; --tw-ink-3: #6b7489; --tw-accent: #338ced;
+        --tw-bg: #14110e; --tw-card: #1f1a15; --tw-line: #2e2720; --tw-line-2: #3d342a;
+        --tw-ink: #ece3d0; --tw-ink-2: #b3a68f; --tw-ink-3: #857a68; --tw-accent: #d9a441;
         --tw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     }
     html, body, [data-testid="stAppViewContainer"], .stMarkdown, button, input, textarea, select {font-family: var(--tw-font)}
@@ -218,7 +218,7 @@ try:
 except Exception:  # noqa: BLE001
     pass
 st.markdown(
-    f'<div class="tw-top"><div><div class="tw-brand">{logo("#338ced")}TruthWatch</div>'
+    f'<div class="tw-top"><div><div class="tw-brand">{logo("#d9a441")}TruthWatch</div>'
     '<p class="tw-sub">Observación de actividad informativa en Bluesky, Mastodon, Wikipedia y GDELT para detectar patrones que merezcan '
     f'revisión humana. Las cuentas y los editores aparecen con seudónimo.</p></div>{analysis_at}</div>',
     unsafe_allow_html=True,

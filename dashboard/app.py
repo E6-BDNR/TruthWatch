@@ -273,7 +273,7 @@ if SAMPLE:
 
 # Tablero de evidencias en franja, visible en todas las pestañas
 section(lambda: cached(data.alerts),
-        lambda al: (chart(charts.evidence_board(al), only="ancha"), chart(charts.evidence_board(al, top=4), only="angosta")),
+        lambda al: (chart(charts.evidence_board(al, top=6), only="ancha"), chart(charts.evidence_board(al, top=4), only="angosta")),
         "el tablero de evidencias")
 
 tabs = st.tabs(["Inicio", "Alertas", "Narrativas", "Coordinación", "Wikipedia", "Entre plataformas", "Noticias", "Grafo", "Datos y trazabilidad"])

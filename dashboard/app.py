@@ -8,7 +8,6 @@ Con TW_SAMPLE=1 usa datos sintéticos (para probar la interfaz sin el clúster) 
 """
 import json
 import os
-import re
 from datetime import datetime
 
 import altair as alt
@@ -67,9 +66,14 @@ st.markdown(
     .tw-kpi-dot {display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; vertical-align: 0}
     .tw-kpi-value {color: var(--tw-ink); font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums}
 
-    /* Introducción de cada pestaña */
-    .tw-intro {margin-bottom: 1rem; color: var(--tw-ink-2); font-size: .92rem; line-height: 1.55}
-    .tw-intro b {color: var(--tw-ink); font-weight: 600}
+    /* Pregunta de cada pestaña y su método plegado */
+    .tw-q {color: var(--tw-ink); font-size: 1.3rem; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; margin: .1rem 0 .5rem}
+    [data-testid="stExpander"] details {border: none; border-left: 2px solid var(--tw-line-2); border-radius: 0; background: transparent}
+    [data-testid="stExpander"] summary {padding: .25rem .8rem; color: var(--tw-ink-3)}
+    [data-testid="stExpander"] summary:hover {color: var(--tw-ink)}
+    [data-testid="stExpander"] summary p {font-size: .85rem}
+    [data-testid="stExpanderDetails"] {padding: 0 .8rem .6rem; color: var(--tw-ink-2); font-size: .9rem}
+    [data-testid="stExpander"] {margin-bottom: 1rem; max-width: 760px}
 
     /* Tarjetas de gráficas y tablas */
     /* el contenedor con borde más interno que tiene una gráfica: la tarjeta */
@@ -113,9 +117,11 @@ def kpis(items):
     st.markdown(f'<div class="tw-kpis">{"".join(cells)}</div>', unsafe_allow_html=True)
 
 
-def intro(text):
-    html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
-    st.markdown(f'<div class="tw-intro">{html}</div>', unsafe_allow_html=True)
+def intro(question, method):
+    """Título de la pestaña: la pregunta que responde y, plegado, cómo se calcula."""
+    st.markdown(f'<div class="tw-q">{question}</div>', unsafe_allow_html=True)
+    with st.expander("Cómo se calcula"):
+        st.markdown(method)
 
 
 def cached(fn, *args, ttl=300):
@@ -227,8 +233,9 @@ with tabs[0]:
 # ------------------------------------------------------------------ Alertas
 
 with tabs[1]:
-    intro("Cada alerta combina cuatro señales sobre un **tema** (nunca sobre una persona): pico de actividad, "
-                "grupo de publicaciones casi idénticas, disputa en Wikipedia y ausencia de noticias que expliquen el pico.")
+    intro("¿Qué temas merecen revisión humana?",
+          "Cada alerta combina cuatro señales sobre un **tema** (nunca sobre una persona): pico de actividad, "
+          "grupo de publicaciones casi idénticas, disputa en Wikipedia y ausencia de noticias que expliquen el pico.")
 
     def render_alerts(al):
         chart(charts.alerts_bar(al))
@@ -251,8 +258,9 @@ with tabs[1]:
 # ------------------------------------------------------------------ Narrativas
 
 with tabs[2]:
-    intro("**¿Qué narrativas registran aumentos extraordinarios?** Un episodio de pico son ventanas consecutivas de 15 minutos "
-                "con z-score ≥ 4 y al menos 20 eventos, contra las 24 horas anteriores del mismo tema.")
+    intro("¿Qué narrativas registran aumentos extraordinarios?",
+          "Un episodio de pico son ventanas consecutivas de 15 minutos "
+          "con z-score ≥ 4 y al menos 20 eventos, contra las 24 horas anteriores del mismo tema.")
 
     def render_spikes(sp):
         chart(charts.spikes_bar(sp))
@@ -271,8 +279,9 @@ with tabs[2]:
 # ------------------------------------------------------------------ Coordinación
 
 with tabs[3]:
-    intro("**¿Hay grupos de publicaciones similares en intervalos muy cortos?** MinHash + LSH sobre trigramas de palabras: "
-                "posts con similitud de Jaccard ≥ 0.7, de 2 o más cuentas, publicados con menos de 10 minutos de diferencia.")
+    intro("¿Hay grupos de publicaciones similares en intervalos muy cortos?",
+          "MinHash + LSH sobre trigramas de palabras: "
+          "posts con similitud de Jaccard ≥ 0.7, de 2 o más cuentas, publicados con menos de 10 minutos de diferencia.")
 
     def render_clusters(cl):
         chart(charts.clusters_scatter(cl))
@@ -304,8 +313,9 @@ with tabs[3]:
 # ------------------------------------------------------------------ Wikipedia
 
 with tabs[4]:
-    intro("**¿Qué artículos presentan picos de ediciones y reversiones?** Solo ediciones humanas a artículos; "
-                "las reversiones se detectan por el comentario de la edición en 12 idiomas.")
+    intro("¿Qué artículos presentan picos de ediciones y reversiones?",
+          "Solo ediciones humanas a artículos; "
+          "las reversiones se detectan por el comentario de la edición en 12 idiomas.")
 
     def render_wars(w):
         chart(charts.edit_wars_bar(w))
@@ -320,9 +330,10 @@ with tabs[4]:
 # ------------------------------------------------------------------ Entre plataformas
 
 with tabs[5]:
-    intro("**¿Coinciden temporalmente las anomalías de las redes y de Wikipedia?** Para cada entidad se correlacionan las series "
-                "horarias con desfases de −6 a +6 horas. Las noticias de GDELT sirven de control: si las redes reaccionan después de las "
-                "noticias, el pico tiene una explicación orgánica.")
+    intro("¿Coinciden temporalmente las anomalías de las redes y de Wikipedia?",
+          "Para cada entidad se correlacionan las series "
+          "horarias con desfases de −6 a +6 horas. Las noticias de GDELT sirven de control: si las redes reaccionan después de las "
+          "noticias, el pico tiene una explicación orgánica.")
 
     def render_cross(cx):
         chart(charts.patterns_bar(cx))
@@ -341,7 +352,7 @@ with tabs[5]:
 # ------------------------------------------------------------------ Noticias
 
 with tabs[6]:
-    intro("**¿Cómo cambia la cobertura?** Tono promedio de las noticias por país (GDELT), ponderado por el número de menciones.")
+    intro("¿Cómo cambia la cobertura?", "Tono promedio de las noticias por país (GDELT), ponderado por el número de menciones.")
     section(lambda: cached(data.insight, "insight_news_trend"),
             lambda t: (chart(charts.tone_slope_bar(t)),
                        table(t.sort_values("tone_slope"), ["place_country", "continent", "events", "tone", "tone_slope", "material_conflict"],
@@ -359,8 +370,9 @@ with tabs[6]:
 # ------------------------------------------------------------------ Grafo
 
 with tabs[7]:
-    intro("**Centralidad y comunidades de hashtags** (Neo4j Graph Data Science). PageRank mide qué hashtags conectan más "
-                "conversaciones; Louvain agrupa los que se usan juntos, cada comunidad es una narrativa.")
+    intro("¿Qué hashtags conectan más conversaciones y qué narrativas forman?",
+          "**Centralidad y comunidades de hashtags** (Neo4j Graph Data Science). PageRank mide qué hashtags conectan más "
+          "conversaciones; Louvain agrupa los que se usan juntos, cada comunidad es una narrativa.")
 
     def render_graph(res):
         pr, comm = res
@@ -378,8 +390,9 @@ with tabs[7]:
 # ------------------------------------------------------------------ Trazabilidad
 
 with tabs[8]:
-    intro("**Del evento crudo a la información estratégica.** Un evento real seguido por todas las capas. En la etapa cruda, "
-                "las cuentas aparecen con el mismo seudónimo que en curated y los comentarios se omiten.")
+    intro("Del evento crudo a la información estratégica",
+          "Un evento real seguido por todas las capas. En la etapa cruda, "
+          "las cuentas aparecen con el mismo seudónimo que en curated y los comentarios se omiten.")
     CHAINS = {"post": "Post de una red social → alerta", "wiki": "Edición de Wikipedia → artículo en disputa", "news": "Noticia de GDELT → tono del país"}
 
     def render_lineage(lin):

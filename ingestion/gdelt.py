@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import requests
 
-from common import forever, last_events, publish
+from common import forever, last_events, oldest, publish
 
 LAST_UPDATE = "http://data.gdeltproject.org/gdeltv2/lastupdate.txt"
 FILE = "http://data.gdeltproject.org/gdeltv2/{}.export.CSV.zip"
@@ -44,6 +44,10 @@ def run():
     quedó a medias; los eventos repetidos se descartan al guardar."""
     last = max((e["DATEADDED"] for e in last_events("gdelt")), default=None)
     t = datetime.strptime(last, STAMP) if last else None  # siguiente lote por publicar
+    if t:  # sin ir más atrás que la retención de raw; los lotes caen en :00, :15, :30 y :45
+        floor = oldest().replace(tzinfo=None)
+        floor -= timedelta(minutes=floor.minute % 15, seconds=floor.second, microseconds=floor.microsecond)
+        t = max(t, floor)
     while True:
         newest = requests.get(LAST_UPDATE, timeout=30).text.split()[2].rsplit("/", 1)[1][:14]
         t = t or datetime.strptime(newest, STAMP)

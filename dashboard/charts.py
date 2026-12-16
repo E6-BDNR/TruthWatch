@@ -15,6 +15,8 @@ FONT = "system-ui, -apple-system, Segoe UI, sans-serif"
 INK, INK_2, GRID, AXIS, SURFACE = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 NEUTRAL = "#c2c2c2"
+SINGLE = SERIES[0]  # gráficas de una sola serie (sin entidad que identificar)
+PAPER = "#f3ecd8"  # notas del tablero de evidencias
 TITLE_SIZE, LABEL_SIZE = 14, 11
 
 # Identidad fija: color por entidad, nunca por posición
@@ -60,14 +62,15 @@ alt.themes.register("truthwatch", theme)
 alt.themes.enable("truthwatch")
 alt.data_transformers.disable_max_rows()
 
-# Modo oscuro del dashboard: los mismos ocho tonos escalonados para el fondo oscuro (validados
-# contra #141c2e: ΔE CVD ≥ 10.1 entre adyacentes y contraste ≥ 3:1). El reporte sigue en claro.
+# Modo oscuro del dashboard ("noir": casi negro, papel y ámbar): los mismos ocho tonos escalonados para
+# fondo oscuro (ΔE CVD ≥ 10.1 entre adyacentes; contraste ≥ 4.7:1 contra #1f1a15). El reporte sigue en claro.
 DARK = {
-    "INK": "#e8ecf4", "INK_2": "#9aa4b8", "GRID": "#222b3f", "AXIS": "#3a455c", "SURFACE": "#141c2e", "NEUTRAL": "#5b6680",
+    "INK": "#ece3d0", "INK_2": "#b3a68f", "GRID": "#2a231c", "AXIS": "#4a3f33", "SURFACE": "#1f1a15", "NEUTRAL": "#7a6d5c",
+    "SINGLE": "#d9a441",
     "SERIES": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-    "ORDINAL": ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7"],
+    "ORDINAL": ["#7a5418", "#9c6c1f", "#bf8628", "#d9a441", "#e8c27a"],
     "DIVERGING": {"neg": "#eb6263", "pos": "#338ced"},
-    "TITLE_SIZE": 15, "LABEL_SIZE": 12,
+    "TITLE_SIZE": 15, "LABEL_SIZE": 12, "PAPER": "#ece3c9",
 }
 
 
@@ -83,9 +86,9 @@ def set_mode(mode):
     alt.themes.enable("truthwatch")  # el tema lee los colores al aplicarse
 
 
-_LIGHT = {"INK": INK, "INK_2": INK_2, "GRID": GRID, "AXIS": AXIS, "SURFACE": SURFACE, "NEUTRAL": NEUTRAL,
+_LIGHT = {"INK": INK, "INK_2": INK_2, "GRID": GRID, "AXIS": AXIS, "SURFACE": SURFACE, "NEUTRAL": NEUTRAL, "SINGLE": SINGLE,
           "SERIES": list(SERIES), "ORDINAL": list(ORDINAL), "DIVERGING": dict(DIVERGING),
-          "TITLE_SIZE": TITLE_SIZE, "LABEL_SIZE": LABEL_SIZE}
+          "TITLE_SIZE": TITLE_SIZE, "LABEL_SIZE": LABEL_SIZE, "PAPER": PAPER}
 
 
 def _title(text, subtitle=None):
@@ -97,10 +100,10 @@ def _hbar(df, y, x, *, title, subtitle=None, label=None, tooltip=None, color=Non
     n = max(len(df), 1)
     base = alt.Chart(df).encode(
         y=alt.Y(f"{y}:N", sort=sort, title=None, axis=alt.Axis(labelLimit=260)),
-        x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format) if x_format else alt.Undefined),
+        x=alt.X(f"{x}:Q", title=x_title, axis=alt.Axis(format=x_format, tickMinStep=1 if x_format == ",d" else alt.Undefined) if x_format else alt.Undefined),
         tooltip=tooltip or [y, x],
     )
-    bars = base.mark_bar(size=12, color=color or SERIES[0])
+    bars = base.mark_bar(size=12, color=color or SINGLE)
     text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=LABEL_SIZE).encode(text=label or alt.Text(f"{x}:Q", format=x_format or ",.1f"))
     return (bars + text).properties(title=_title(title, subtitle), width=560, height=height or min(26 * n + 10, 520))
 
@@ -132,7 +135,7 @@ def topic_timeline(series: pd.DataFrame, topic: str, z_threshold=4.0):
     lines = alt.Chart(long).mark_line().encode(
         x="window_start:T",
         y=alt.Y("valor:Q", title="Eventos por 15 min"),
-        color=alt.Color("serie:N", scale=alt.Scale(domain=names, range=[SERIES[0], NEUTRAL]), title=None,
+        color=alt.Color("serie:N", scale=alt.Scale(domain=names, range=[SINGLE, NEUTRAL]), title=None,
                         legend=alt.Legend(symbolType="stroke", symbolStrokeWidth=2)),
         strokeDash=alt.condition(alt.datum.serie == names[1], alt.value([4, 3]), alt.value([1, 0])),
     )
@@ -258,7 +261,7 @@ def quality_bars(q: pd.DataFrame):
     return alt.Chart(df).mark_bar(size=14, stroke=SURFACE, strokeWidth=2).encode(
         y=alt.Y("fuente:N", title=None, sort=["Bluesky", "Wikipedia", "Mastodon", "GDELT (noticias)"]),
         x=alt.X("documentos:Q", title="Eventos crudos procesados", stack="zero", axis=alt.Axis(format="~s", labelExpr="datum.value == 0 ? '0' : datum.label")),
-        color=alt.Color("estado:N", scale=alt.Scale(domain=["Limpios en curated", "Descartados"], range=[SERIES[0], NEUTRAL]), title=None),
+        color=alt.Color("estado:N", scale=alt.Scale(domain=["Limpios en curated", "Descartados"], range=[SINGLE, NEUTRAL]), title=None),
         order=alt.Order("estado:N", sort="descending"),
         tooltip=[alt.Tooltip("fuente:N", title="Fuente"), alt.Tooltip("estado:N", title="Estado"), alt.Tooltip("documentos:Q", title="Documentos", format=",")],
     ).properties(title=_title("Del evento crudo al dato limpio", "Descartados: duplicados, versiones anteriores y eventos sin interés analítico"),
@@ -281,3 +284,77 @@ def lifecycle_funnel(stages: pd.DataFrame):
     )
     text = base.mark_text(align="left", dx=4, color=INK_2, fontSize=LABEL_SIZE).encode(x="registros:Q", text=alt.Text("registros:Q", format=","))
     return (bars + text).properties(title=_title("Ciclo de vida del dato", "De eventos crudos a información estratégica: cada etapa resume la anterior"), width=560, height=40 * len(df))
+
+
+# ------------------------------------------------------------------ Inicio
+
+# Señal → (columna de fuerza en la alerta, posición de su chincheta en el tablero)
+EVIDENCE_PINS = {"pico": ("s_peak", (0.025, 0.84)), "coordinacion": ("s_coord", (0.975, 0.84)),
+                 "wikipedia": ("s_wiki", (0.025, 0.16)), "pico_sin_noticias": ("s_organic", (0.975, 0.16))}
+
+
+def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, height=190):
+    """Tablero de detective en franja: cada tema es una nota unida con hilo a las señales que lo pusieron en revisión.
+
+    Solo dibuja campos de la alerta (puntuación y fuerza de cada señal, de 0 a 1). Las notas van en una cuadrícula
+    de 2 filas: cada una queda del lado de sus señales más fuertes (derecha: coordinación y sin noticias; arriba:
+    pico y coordinación) para que los hilos se crucen poco. El grosor del hilo es la fuerza de la señal.
+    """
+    import numpy as np
+
+    df = alerts.sort_values("score", ascending=False).drop_duplicates("topic").head(top).reset_index(drop=True)
+    strength = pd.DataFrame({k: pd.to_numeric(df[col], errors="coerce") if col in df else 0.0 for k, (col, _) in EVIDENCE_PINS.items()},
+                            index=df.index).fillna(0).clip(0, 1)
+    pins = np.array([xy for _, xy in EVIDENCE_PINS.values()])
+
+    # Cuadrícula: columnas de izquierda a derecha según afinidad horizontal, y en cada columna arriba la más "alta"
+    right = strength.coordinacion + strength.pico_sin_noticias - strength.pico - strength.wikipedia
+    up = strength.pico + strength.coordinacion - strength.wikipedia - strength.pico_sin_noticias
+    cols = max(1, -(-len(df) // 2))
+    xs = np.linspace(0.2, 0.8, cols) if cols > 1 else np.array([0.5])
+    df["x"], df["y"] = 0.5, 0.5
+    for c, idx in enumerate(np.array_split(right.sort_values(kind="stable").index.to_numpy(), cols)):
+        for r, i in enumerate(sorted(idx, key=lambda i: -up[i])):
+            df.loc[i, ["x", "y"]] = xs[c], (0.64 if r == 0 else 0.36) if len(idx) > 1 else 0.5
+    df["tipo"] = df.kind.map(KIND_NAMES)
+
+    # Hilos: curva cuadrática que cuelga un poco, como un hilo real
+    links = []
+    t = np.linspace(0, 1, 16)
+    for i, row in df.iterrows():
+        for k, (px, py) in zip(EVIDENCE_PINS, pins):
+            f = strength.at[i, k]
+            if f <= 0:
+                continue
+            p0, p2 = np.array([px, py]), np.array([row.x, row.y])
+            c = (p0 + p2) / 2 - [0, 0.12 * np.hypot(*(p2 - p0)) + 0.04]
+            pts = np.outer((1 - t) ** 2, p0) + np.outer(2 * (1 - t) * t, c) + np.outer(t ** 2, p2)
+            links += [{"hilo": f"{row.topic}|{k}", "orden": n, "x": x, "y": y, "tema": row.topic, "señal": KIND_NAMES[k], "fuerza": f}
+                      for n, (x, y) in enumerate(pts)]
+    links = pd.DataFrame(links, columns=["hilo", "orden", "x", "y", "tema", "señal", "fuerza"])
+
+    board = pd.DataFrame([{"señal": KIND_NAMES[k], "x": x, "y": y, "lado": "izq" if x < 0.5 else "der",
+                           "ly": y + 0.13 if y > 0.5 else y - 0.13} for k, (x, y) in zip(EVIDENCE_PINS, pins)])
+    X = alt.X("x:Q", scale=alt.Scale(domain=[0, 1]), axis=None)
+    Y = alt.Y("y:Q", scale=alt.Scale(domain=[0, 1]), axis=None)
+    signal_color = alt.Color("señal:N", scale=alt.Scale(domain=list(KIND_NAMES.values()), range=list(KIND_COLORS.values())), legend=None)
+    note_tip = [alt.Tooltip("topic:N", title="Tema"), alt.Tooltip("tipo:N", title="Señal principal"),
+                alt.Tooltip("score:Q", title="Puntuación", format=".2f")]
+
+    threads = alt.Chart(links).mark_line(color=SERIES[7], strokeCap="round").encode(
+        x=X, y=Y, detail="hilo:N", order="orden:Q",
+        size=alt.Size("fuerza:Q", scale=alt.Scale(domain=[0, 1], range=[0.5, 3]), legend=None),
+        opacity=alt.Opacity("fuerza:Q", scale=alt.Scale(domain=[0, 1], range=[0.25, 0.85]), legend=None),
+        tooltip=[alt.Tooltip("tema:N", title="Tema"), alt.Tooltip("señal:N", title="Señal"), alt.Tooltip("fuerza:Q", title="Fuerza", format=".0%")])
+    pin = alt.Chart(board).mark_point(filled=True, size=220, opacity=1, stroke=SURFACE, strokeWidth=3).encode(
+        x=X, y=Y, color=signal_color, tooltip=[alt.Tooltip("señal:N", title="Señal")])
+    labels = [alt.Chart(board).transform_filter(alt.datum.lado == lado).mark_text(align=align, fontSize=LABEL_SIZE - 1, fontWeight=600).encode(
+        x=X, y=alt.Y("ly:Q", scale=alt.Scale(domain=[0, 1]), axis=None), text="señal:N", color=signal_color)
+        for lado, align in (("izq", "left"), ("der", "right"))]
+    notes = alt.Chart(df).encode(x=X, y=Y, tooltip=note_tip)
+    paper = notes.mark_rect(width=card_w, height=card_h, color=PAPER, cornerRadius=3, opacity=1)
+    tack = notes.mark_point(filled=True, size=40, color=SERIES[7], opacity=1, yOffset=-card_h / 2)
+    text = notes.mark_text(color="#1d1d1f", fontSize=LABEL_SIZE, fontWeight=600, limit=card_w - 14).encode(text="topic:N")
+    return alt.layer(threads, pin, *labels, paper, tack, text).properties(
+        title=_title("Tablero de evidencias", f"Los {len(df)} temas con más evidencia, unidos a las señales que los pusieron en revisión"),
+        width=900, height=height)

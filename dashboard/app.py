@@ -58,25 +58,38 @@ st.markdown(
     .stTabs [data-baseweb="tab-border"] {display: none}
     .stTabs [data-baseweb="tab-panel"] {padding-top: 1.4rem}
 
-    /* Cifras clave: franja con separadores, sin tarjetas */
-    .tw-kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: .2rem 0 1.2rem;
-              border-top: 1px solid var(--tw-line); border-bottom: 1px solid var(--tw-line)}
-    .tw-kpi {padding: .9rem 1.1rem; border-left: 1px solid var(--tw-line)}
-    .tw-kpi:first-child {border-left: none; padding-left: .2rem}
-    .tw-kpi-label {color: var(--tw-ink-2); font-size: .8rem; line-height: 1.3; margin-bottom: .3rem}
-    .tw-kpi-dot {display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; vertical-align: 0}
-    .tw-kpi-value {color: var(--tw-ink); font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums}
+    /* Papel: post-its y fichas comparten color, sombra y chincheta */
+    :root {--tw-paper: #ece3c9; --tw-paper-ink: #1d1d1f; --tw-paper-ink-2: #5c5243; --tw-thread: #eb6263}
+
+    /* Cifras clave: post-its pegados en fila, con una inclinación mínima */
+    .tw-kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.1rem; margin: .6rem 0 1.4rem}
+    .tw-kpi {position: relative; padding: 1rem 1rem .85rem; background: var(--tw-paper); border-radius: 2px;
+             box-shadow: 0 6px 14px -6px rgba(0,0,0,.65); transform: rotate(-.8deg)}
+    .tw-kpi:nth-child(2n) {transform: rotate(.7deg)}
+    .tw-kpi:nth-child(3n) {transform: rotate(-.3deg)}
+    .tw-pin {position: absolute; top: -5px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%;
+             background: var(--tw-thread); box-shadow: 0 2px 3px rgba(0,0,0,.5)}
+    .tw-kpi-label {color: var(--tw-paper-ink-2); font-size: .8rem; font-weight: 500; line-height: 1.3; margin-bottom: .3rem}
+    .tw-kpi-value {color: var(--tw-paper-ink); font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums}
 
     /* Inicio */
     .tw-lead {color: var(--tw-ink-2); font-size: 1rem; line-height: 1.65; max-width: 760px; margin: 0 0 .5rem}
     .tw-lead-2 {color: var(--tw-ink-3); font-size: .9rem; margin-bottom: 1.2rem}
     .tw-h {color: var(--tw-ink); font-size: 1.05rem; font-weight: 600; margin: 1.8rem 0 .8rem}
-    .tw-flow {display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1rem}
-    .tw-flow-step {padding-top: .7rem; border-top: 2px solid var(--tw-line-2)}
-    .tw-flow-step:last-child {border-top-color: var(--tw-accent)}
-    .tw-flow-n {display: block; color: var(--tw-ink-3); font-size: .75rem; font-variant-numeric: tabular-nums; margin-bottom: .2rem}
-    .tw-flow-step b {display: block; color: var(--tw-ink); font-size: .92rem; font-weight: 600; margin-bottom: .25rem}
-    .tw-flow-step > span:last-child {color: var(--tw-ink-2); font-size: .85rem; line-height: 1.45}
+    /* Cómo funciona: fichas de papel unidas por un hilo rojo */
+    .tw-flow {position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.2rem}
+    .tw-flow::before {content: ""; position: absolute; top: 4px; left: 8%; right: 8%; height: 2px; background: var(--tw-thread); opacity: .75}
+    .tw-flow-step {position: relative; padding: .9rem .9rem .8rem; background: var(--tw-paper); border-radius: 2px;
+                   box-shadow: 0 6px 14px -6px rgba(0,0,0,.65); transform: rotate(.5deg)}
+    .tw-flow-step:nth-child(2n) {transform: rotate(-.6deg)}
+    .tw-flow-step::before {content: ""; position: absolute; top: -1px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%;
+                           background: var(--tw-thread); box-shadow: 0 2px 3px rgba(0,0,0,.5)}
+    .tw-flow-n {display: block; color: var(--tw-paper-ink-2); font-size: .75rem; font-variant-numeric: tabular-nums; margin-bottom: .2rem}
+    .tw-flow-step b {display: block; color: var(--tw-paper-ink); font-size: .92rem; font-weight: 700; margin-bottom: .25rem}
+    .tw-flow-step > span:last-child {color: var(--tw-paper-ink-2); font-size: .84rem; line-height: 1.45}
+
+    /* Tablero en franja: versión de 8 notas en pantallas normales y de 4 en celular */
+    [data-testid="stVerticalBlockBorderWrapper"]:has(.tw-solo-angosta):not(:has([data-testid="stVerticalBlockBorderWrapper"])) {display: none}
     .tw-note {color: var(--tw-ink-3); font-size: .85rem; margin-top: 1.4rem}
     .tw-gap {height: 1.6rem}
 
@@ -114,6 +127,7 @@ st.markdown(
 
     /* Pantallas medianas: las filas de columnas pasan a una segunda línea antes de apretarse */
     @media (max-width: 900px) {
+        .tw-flow::before {display: none}
         [data-testid="stHorizontalBlock"] {flex-wrap: wrap}
         [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {min-width: 220px}
         .tw-meta {text-align: left}
@@ -123,9 +137,9 @@ st.markdown(
         .block-container {padding: 1.1rem .9rem 2rem}
         .tw-q {font-size: 1.12rem}
         .tw-kpis {grid-template-columns: repeat(2, 1fr)}
-        .tw-kpi, .tw-kpi:first-child {border-left: none; padding-left: .2rem}
-        .tw-kpi:nth-child(n+3) {border-top: 1px solid var(--tw-line)}
         .tw-kpi-value {font-size: 1.35rem}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.tw-solo-ancha):not(:has([data-testid="stVerticalBlockBorderWrapper"])) {display: none}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.tw-solo-angosta):not(:has([data-testid="stVerticalBlockBorderWrapper"])) {display: block}
     }
     </style>""",
     unsafe_allow_html=True,
@@ -141,11 +155,12 @@ def logo(color, size=22):
 
 
 def kpis(items):
-    """Franja de cifras: (etiqueta, valor) o (etiqueta, valor, color) si el color identifica algo en la gráfica."""
+    """Cifras en post-its: (etiqueta, valor) o (etiqueta, valor, color) si el color identifica algo en la gráfica;
+    ese color pinta la chincheta."""
     cells = []
     for label, value, *color in items:
-        dot = f'<span class="tw-kpi-dot" style="background:{color[0]}"></span>' if color else ""
-        cells.append(f'<div class="tw-kpi"><div class="tw-kpi-label" title="{label}">{dot}{label}</div><div class="tw-kpi-value">{value}</div></div>')
+        pin = f'<span class="tw-pin" style="background:{color[0]}"></span>' if color else '<span class="tw-pin"></span>'
+        cells.append(f'<div class="tw-kpi">{pin}<div class="tw-kpi-label" title="{label}">{label}</div><div class="tw-kpi-value">{value}</div></div>')
     st.markdown(f'<div class="tw-kpis">{"".join(cells)}</div>', unsafe_allow_html=True)
 
 
@@ -175,7 +190,8 @@ def section(load, render, what):
     render(result)
 
 
-def chart(c):
+def chart(c, only=None):
+    """Dibuja una gráfica en su tarjeta. only="ancha" o "angosta" la muestra solo en pantallas de ese tamaño."""
     # El título va como texto de la página, no dentro de la gráfica: así se acomoda en varias líneas en
     # pantallas angostas en lugar de quitarle ancho al área de datos (Vega lo descuenta del ancho disponible)
     title, subtitle = c.title, None
@@ -190,7 +206,7 @@ def chart(c):
     with st.container(border=True):
         if isinstance(title, str):
             sub = f'<div class="tw-cs">{html.escape(subtitle)}</div>' if isinstance(subtitle, str) else ""
-            st.markdown(f'<div class="tw-ct">{html.escape(title)}</div>{sub}', unsafe_allow_html=True)
+            st.markdown(f'<div class="tw-ct{" tw-solo-" + only if only else ""}">{html.escape(title)}</div>{sub}', unsafe_allow_html=True)
         st.altair_chart(c, use_container_width=True, theme=None)
 
 
@@ -255,6 +271,11 @@ st.markdown(
 if SAMPLE:
     st.error("Datos sintéticos de prueba: TW_SAMPLE=1. Nada de lo que se ve aquí es real.", icon=":material/science:")
 
+# Tablero de evidencias en franja, visible en todas las pestañas
+section(lambda: cached(data.alerts),
+        lambda al: (chart(charts.evidence_board(al), only="ancha"), chart(charts.evidence_board(al, top=4), only="angosta")),
+        "el tablero de evidencias")
+
 tabs = st.tabs(["Inicio", "Alertas", "Narrativas", "Coordinación", "Wikipedia", "Entre plataformas", "Noticias", "Grafo", "Datos y trazabilidad"])
 
 # ------------------------------------------------------------------ Inicio
@@ -266,18 +287,14 @@ FLOW = [("Captura", "Bluesky, Mastodon, Wikipedia y GDELT llegan de forma contin
         ("Revisión", "Este tablero reúne la evidencia para que una persona decida.")]
 
 with tabs[0]:
-    board, intro_text = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    with board:
-        section(lambda: cached(data.alerts), lambda al: chart(charts.evidence_board(al)), "el tablero de evidencias")
-    with intro_text:
-        st.markdown(
-            '<div class="tw-q">¿Hay señales de manipulación informativa esta semana?</div>'
-            '<p class="tw-lead">TruthWatch observa la conversación pública en Bluesky y Mastodon, las ediciones de Wikipedia y la cobertura '
-            'de noticias de GDELT. Sobre cada tema combina cuatro señales: picos de actividad, grupos de publicaciones casi idénticas, '
-            'disputas en Wikipedia y ausencia de noticias que expliquen el pico. Los temas con más evidencia pasan a revisión humana.</p>'
-            '<p class="tw-lead tw-lead-2">Una alerta no acusa a nadie: resume evidencia sobre un tema. Las cuentas y los editores aparecen con seudónimo.</p>',
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        '<div class="tw-q">¿Hay señales de manipulación informativa esta semana?</div>'
+        '<p class="tw-lead">TruthWatch observa la conversación pública en Bluesky y Mastodon, las ediciones de Wikipedia y la cobertura '
+        'de noticias de GDELT. Sobre cada tema combina cuatro señales: picos de actividad, grupos de publicaciones casi idénticas, '
+        'disputas en Wikipedia y ausencia de noticias que expliquen el pico. Los temas con más evidencia pasan a revisión humana.</p>'
+        '<p class="tw-lead tw-lead-2">Una alerta no acusa a nadie: resume evidencia sobre un tema. Las cuentas y los editores aparecen con seudónimo.</p>',
+        unsafe_allow_html=True,
+    )
 
     def render_home(res):
         al_detail, al, cl, wars, spikes = res

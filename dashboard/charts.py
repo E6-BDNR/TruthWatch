@@ -289,15 +289,16 @@ def lifecycle_funnel(stages: pd.DataFrame):
 # ------------------------------------------------------------------ Inicio
 
 # Señal → (columna de fuerza en la alerta, posición de su chincheta en el tablero)
-EVIDENCE_PINS = {"pico": ("s_peak", (0.05, 0.86)), "coordinacion": ("s_coord", (0.95, 0.86)),
-                 "wikipedia": ("s_wiki", (0.05, 0.14)), "pico_sin_noticias": ("s_organic", (0.95, 0.14))}
+EVIDENCE_PINS = {"pico": ("s_peak", (0.025, 0.84)), "coordinacion": ("s_coord", (0.975, 0.84)),
+                 "wikipedia": ("s_wiki", (0.025, 0.16)), "pico_sin_noticias": ("s_organic", (0.975, 0.16))}
 
 
-def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, width=340, height=340):
-    """Tablero de detective: cada tema es una nota unida con hilo a las señales que lo pusieron en revisión.
+def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, height=190):
+    """Tablero de detective en franja: cada tema es una nota unida con hilo a las señales que lo pusieron en revisión.
 
-    Solo dibuja campos de la alerta (puntuación y fuerza de cada señal, de 0 a 1). Cada nota se acerca a sus
-    señales más fuertes y luego se separa de las demás para no encimarse; el grosor del hilo es la fuerza.
+    Solo dibuja campos de la alerta (puntuación y fuerza de cada señal, de 0 a 1). Las notas van en una cuadrícula
+    de 2 filas: cada una queda del lado de sus señales más fuertes (derecha: coordinación y sin noticias; arriba:
+    pico y coordinación) para que los hilos se crucen poco. El grosor del hilo es la fuerza de la señal.
     """
     import numpy as np
 
@@ -306,24 +307,15 @@ def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, width=340
                             index=df.index).fillna(0).clip(0, 1)
     pins = np.array([xy for _, xy in EVIDENCE_PINS.values()])
 
-    # Posición inicial: promedio de las chinchetas pesado por la fuerza, con el centro como ancla
-    w = strength.to_numpy()
-    pos = (0.5 * 1.0 + w @ pins) / (1.0 + w.sum(axis=1, keepdims=True))
-    ang = np.arange(len(df)) * 2.4  # separación inicial determinista
-    pos += 0.06 * np.c_[np.cos(ang), np.sin(ang)]
-    # Separar notas encimadas (tamaño de una nota en unidades del tablero; width y height son el tamaño esperado en pantalla)
-    span = np.array([(card_w + 12) / width, (card_h + 14) / height])
-    for _ in range(300):
-        for i in range(len(pos)):
-            for j in range(i + 1, len(pos)):
-                d = (pos[i] - pos[j]) / span
-                r = np.hypot(*d)
-                if r < 1:
-                    push = (d / (r or 1)) * (1 - r) / 2 * span
-                    pos[i] += push
-                    pos[j] -= push
-        pos = np.clip(pos, [0.22, 0.24], [0.78, 0.76])
-    df["x"], df["y"] = pos[:, 0], pos[:, 1]
+    # Cuadrícula: columnas de izquierda a derecha según afinidad horizontal, y en cada columna arriba la más "alta"
+    right = strength.coordinacion + strength.pico_sin_noticias - strength.pico - strength.wikipedia
+    up = strength.pico + strength.coordinacion - strength.wikipedia - strength.pico_sin_noticias
+    cols = max(1, -(-len(df) // 2))
+    xs = np.linspace(0.2, 0.8, cols) if cols > 1 else np.array([0.5])
+    df["x"], df["y"] = 0.5, 0.5
+    for c, idx in enumerate(np.array_split(right.sort_values(kind="stable").index.to_numpy(), cols)):
+        for r, i in enumerate(sorted(idx, key=lambda i: -up[i])):
+            df.loc[i, ["x", "y"]] = xs[c], (0.64 if r == 0 else 0.36) if len(idx) > 1 else 0.5
     df["tipo"] = df.kind.map(KIND_NAMES)
 
     # Hilos: curva cuadrática que cuelga un poco, como un hilo real
@@ -335,33 +327,34 @@ def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, width=340
             if f <= 0:
                 continue
             p0, p2 = np.array([px, py]), np.array([row.x, row.y])
-            c = (p0 + p2) / 2 - [0, 0.1 * np.hypot(*(p2 - p0)) + 0.03]
+            c = (p0 + p2) / 2 - [0, 0.12 * np.hypot(*(p2 - p0)) + 0.04]
             pts = np.outer((1 - t) ** 2, p0) + np.outer(2 * (1 - t) * t, c) + np.outer(t ** 2, p2)
             links += [{"hilo": f"{row.topic}|{k}", "orden": n, "x": x, "y": y, "tema": row.topic, "señal": KIND_NAMES[k], "fuerza": f}
                       for n, (x, y) in enumerate(pts)]
     links = pd.DataFrame(links, columns=["hilo", "orden", "x", "y", "tema", "señal", "fuerza"])
 
     board = pd.DataFrame([{"señal": KIND_NAMES[k], "x": x, "y": y, "lado": "izq" if x < 0.5 else "der",
-                           "ly": y + 0.09 if y > 0.5 else y - 0.09} for k, (x, y) in zip(EVIDENCE_PINS, pins)])
+                           "ly": y + 0.13 if y > 0.5 else y - 0.13} for k, (x, y) in zip(EVIDENCE_PINS, pins)])
     X = alt.X("x:Q", scale=alt.Scale(domain=[0, 1]), axis=None)
     Y = alt.Y("y:Q", scale=alt.Scale(domain=[0, 1]), axis=None)
     signal_color = alt.Color("señal:N", scale=alt.Scale(domain=list(KIND_NAMES.values()), range=list(KIND_COLORS.values())), legend=None)
     note_tip = [alt.Tooltip("topic:N", title="Tema"), alt.Tooltip("tipo:N", title="Señal principal"),
                 alt.Tooltip("score:Q", title="Puntuación", format=".2f")]
 
-    threads = alt.Chart(links).mark_line(color=SERIES[7], opacity=0.7, strokeCap="round").encode(
+    threads = alt.Chart(links).mark_line(color=SERIES[7], strokeCap="round").encode(
         x=X, y=Y, detail="hilo:N", order="orden:Q",
         size=alt.Size("fuerza:Q", scale=alt.Scale(domain=[0, 1], range=[0.5, 3]), legend=None),
+        opacity=alt.Opacity("fuerza:Q", scale=alt.Scale(domain=[0, 1], range=[0.25, 0.85]), legend=None),
         tooltip=[alt.Tooltip("tema:N", title="Tema"), alt.Tooltip("señal:N", title="Señal"), alt.Tooltip("fuerza:Q", title="Fuerza", format=".0%")])
-    pin = alt.Chart(board).mark_point(filled=True, size=280, opacity=1, stroke=SURFACE, strokeWidth=3).encode(
+    pin = alt.Chart(board).mark_point(filled=True, size=220, opacity=1, stroke=SURFACE, strokeWidth=3).encode(
         x=X, y=Y, color=signal_color, tooltip=[alt.Tooltip("señal:N", title="Señal")])
-    labels = [alt.Chart(board).transform_filter(alt.datum.lado == lado).mark_text(align=align, fontSize=LABEL_SIZE, fontWeight=600).encode(
+    labels = [alt.Chart(board).transform_filter(alt.datum.lado == lado).mark_text(align=align, fontSize=LABEL_SIZE - 1, fontWeight=600).encode(
         x=X, y=alt.Y("ly:Q", scale=alt.Scale(domain=[0, 1]), axis=None), text="señal:N", color=signal_color)
         for lado, align in (("izq", "left"), ("der", "right"))]
     notes = alt.Chart(df).encode(x=X, y=Y, tooltip=note_tip)
     paper = notes.mark_rect(width=card_w, height=card_h, color=PAPER, cornerRadius=3, opacity=1)
-    tack = notes.mark_point(filled=True, size=45, color=SERIES[7], opacity=1, yOffset=-card_h / 2)
+    tack = notes.mark_point(filled=True, size=40, color=SERIES[7], opacity=1, yOffset=-card_h / 2)
     text = notes.mark_text(color="#1d1d1f", fontSize=LABEL_SIZE, fontWeight=600, limit=card_w - 14).encode(text="topic:N")
     return alt.layer(threads, pin, *labels, paper, tack, text).properties(
-        title=_title("Tablero de evidencias", "Cada hilo une un tema con una señal que lo puso en revisión; más grueso, señal más fuerte"),
-        width=width, height=height)
+        title=_title("Tablero de evidencias", f"Los {len(df)} temas con más evidencia, unidos a las señales que los pusieron en revisión"),
+        width=900, height=height)

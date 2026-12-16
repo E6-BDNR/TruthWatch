@@ -21,7 +21,7 @@ from pyspark.ml import Pipeline
 from pyspark.ml.feature import HashingTF, MinHashLSH, NGram
 from pyspark.sql import DataFrame, Window, functions as F, types as T
 
-from common import UTC, default_start, fold, get_state, now, read_mongo, read_window, set_state, spark_session, static, windows, write_cassandra, write_mongo
+from common import UTC, default_start, fold, get_state, now, read_mongo, read_window, set_state, spark_session, static, write_cassandra, write_mongo
 
 WINDOW = 15 * 60                       # segundos por ventana
 BASELINE = 24 * 3600 // WINDOW         # 96 ventanas de 15 min = 24 h
@@ -30,6 +30,7 @@ SIMILARITY = 0.7                       # Jaccard mínimo entre posts del mismo g
 MIN_TEXT = 40                          # caracteres: "gm" o "buenos días" no son señal de nada
 MAX_EXACT = 500                        # copias exactas por encima de esto se agrupan sin LSH
 STEP = timedelta(hours=1)
+LATE = timedelta(hours=48)             # un evento atrasado solo recalcula hasta 48 h antes de lo ya procesado
 
 POSTS = T.StructType([T.StructField(n, t) for n, t in [
     ("_id", T.StringType()), ("source", T.StringType()), ("author", T.StringType()), ("ts", T.TimestampType()),
@@ -216,14 +217,16 @@ def clusters(posts: DataFrame):
 
 # ------------------------------------------------------------------ Corrida
 
-def affected_since(spark, start, end):
-    """El evento más viejo que llegó en [start, end): desde ahí hay que recalcular."""
-    oldest = None
+def affected_hours(spark, start, end):
+    """Horas (por fecha del evento) de lo que llegó en [start, end): solo esas se recalculan.
+    Un evento con fecha de más de LATE antes de lo ya procesado se guarda, pero no recalcula nada."""
+    floor = max(start - LATE, default_start())
+    hours = set()
     for coll in ("posts", "edits", "news"):
-        m = read_window(spark, "curated", coll, "received_at", start, end, TS_ONLY).agg(F.min("ts")).first()[0]
-        if m and (oldest is None or m < oldest):
-            oldest = m
-    return oldest
+        df = read_window(spark, "curated", coll, "received_at", start, end, TS_ONLY)
+        df = df.where((F.col("ts") >= F.lit(floor)) & (F.col("ts") < F.lit(end)))
+        hours |= {r[0].astimezone(UTC) for r in df.select(F.date_trunc("hour", "ts")).distinct().collect()}
+    return sorted(hours)
 
 
 def run(spark):
@@ -232,14 +235,15 @@ def run(spark):
     if end <= start:
         print("[transform] nada nuevo")
         return
-    oldest = affected_since(spark, start, end)
-    if oldest is None:
+    hours = affected_hours(spark, start, end)
+    if not hours:
         set_state(spark, "transform", end)
         return
-    first = max(oldest.astimezone(UTC), default_start()).replace(minute=0, second=0, microsecond=0)
+    first = hours[0]
     labels = static(spark, "entities.csv").groupBy("qid").agg(F.first("label").alias("label")).cache()
 
-    for a, b in windows(first, end, STEP):
+    for a in hours:
+        b = min(a + STEP, end)
         t = time.time()
         posts = read_window(spark, "curated", "posts", "ts", a, b, POSTS).cache()
         edits = read_window(spark, "curated", "edits", "ts", a, b, EDITS).cache()
@@ -274,7 +278,7 @@ def run(spark):
         "metrics_by_topic",
     )
     set_state(spark, "transform", end)
-    print(f"[transform] z-scores desde {first:%m-%d %H:%M} hasta {end:%m-%d %H:%M}", flush=True)
+    print(f"[transform] {len(hours)} horas recalculadas; z-scores desde {first:%m-%d %H:%M} hasta {end:%m-%d %H:%M}", flush=True)
 
 
 if __name__ == "__main__":

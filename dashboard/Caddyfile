@@ -1,0 +1,7 @@
+# Contraseña del dashboard: Caddy pide usuario y contraseña y pasa el tráfico a Streamlit
+:8501 {
+	basic_auth {
+		{$DASHBOARD_USER} {$DASHBOARD_HASH}
+	}
+	reverse_proxy dashboard:8501
+}

@@ -433,7 +433,7 @@ flowchart LR
 ├── ingestion/              # consumidores de las 4 fuentes y sink a MongoDB
 ├── processing/             # jobs de Spark: curate, transform, graph, analysis y sus pruebas
 ├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
-├── dashboard/              # dashboard de Streamlit, gráficas y generador del reporte
+├── dashboard/              # dashboard de Streamlit, gráficas, generador del reporte y contraseña (Caddyfile)
 ├── docs/resultados/        # gráficas, tablas y trazabilidad generadas por report.py
 └── tests/                  # pruebas de carga, fallos y consultas puntuales
 ```
@@ -518,7 +518,7 @@ docker exec tw-spark-master /opt/spark/bin/spark-submit /jobs/check.py
 | MongoDB | `mongodb://<usuario>:<contraseña>@localhost:27017/?authSource=admin` |
 | Spark UI | <http://localhost:8080> |
 | Neo4j Browser | <http://localhost:7474> |
-| Dashboard | <http://localhost:8501> |
+| Dashboard | <http://localhost:8501> (usuario y contraseña de `.env`) |
 
 ## Pruebas de la infraestructura
 
@@ -823,7 +823,7 @@ docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authentication
 | [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
 | [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
 
-Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
+Las dos suites pasan en Spark 3.5.7 local (17 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
 
 ```bash
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py
@@ -968,11 +968,11 @@ Cada etapa resume la anterior. Millones de eventos crudos se reducen a unas cuan
 Las secciones son independientes: si una base no responde, esa sección lo avisa y las demás siguen funcionando. Las gráficas y sus librerías van incluidas en el contenedor, así que el tablero no necesita internet: basta con la red entre el navegador y el servidor.
 
 ```bash
-docker compose up -d --build dashboard          # http://localhost:8501 en el servidor
-sudo tailscale serve --bg 8501                  # https://<servidor>.<tailnet>.ts.net para el equipo
+docker compose up -d --build dashboard proxy    # http://localhost:8501 en el servidor
+tailscale funnel --bg 8501                      # https://<servidor>.<tailnet>.ts.net en internet
 ```
 
-El puerto solo se abre en `127.0.0.1`, y Tailscale lo publica únicamente dentro de la tailnet del equipo. Para probar la interfaz sin el clúster existe un modo con datos sintéticos, que el tablero anuncia en rojo arriba de todo:
+El dashboard no publica ningún puerto: delante tiene `proxy`, un Caddy que pide el usuario y la contraseña de `DASHBOARD_USER` y `DASHBOARD_PASSWORD` ([`dashboard/Caddyfile`](dashboard/Caddyfile)). Ese proxy escucha solo en `127.0.0.1:8501`, y Tailscale Funnel lo publica por HTTPS, así que se puede ver desde cualquier red sin instalar Tailscale. La conexión sale del servidor, así que no hay que abrir puertos en el router. Las bases de datos y Spark nunca se exponen. Funnel requiere activar MagicDNS y los certificados HTTPS en la consola de Tailscale. Para limitarlo solo al equipo, `tailscale serve --bg 8501` en lugar de `funnel`. Para probar la interfaz sin el clúster existe un modo con datos sintéticos, que el tablero anuncia en rojo arriba de todo:
 
 ```bash
 cd dashboard && pip install -r requirements.txt && TW_SAMPLE=1 streamlit run app.py
@@ -1027,11 +1027,12 @@ docker compose run --rm --no-deps dashboard python -m unittest discover tests
 - **Interfaz de Spark sin login.** El puerto 8080 solo se abre en `127.0.0.1`.
 - **Espacio en disco.** Con el TTL de 7 días, el oplog limitado a 2 GB por nodo y Kafka con 24 h de retención, el proyecto se estabiliza en unos 120 GB.
 - **Diccionario de entidades acotado.** Solo se reconocen las ≈ 850 entidades de `entities.csv`; los temas fuera de él se siguen por hashtag, pero no se cruzan entre fuentes. El texto en idiomas sin espacios (japonés, chino) solo se liga por hashtag.
+- **Eventos muy atrasados.** Cuando llega un evento con fecha vieja (un post de Mastodon federado días después, una edición con fecha mal puesta), se recalcula solo la hora a la que pertenece, y como máximo 48 h antes de lo ya procesado. Un evento más viejo se guarda en `curated`, pero no cambia sus ventanas. Antes, un solo evento viejo obligaba a recalcular en bloque todo desde su fecha, hasta 7 días, en cada corrida.
 - **Grupos por hora.** Los casi-duplicados se buscan dentro de cada hora: dos copias publicadas a las 10:59 y a las 11:01 quedan en grupos distintos.
 - **Conteos del grafo.** Los contadores de Neo4j se suman en cada corrida. Si un job se interrumpe después de escribir en Neo4j y antes de guardar su estado, ese tramo se cuenta dos veces. `SIMILAR` no tiene este problema porque guarda conjuntos.
 - **Correlación no es causalidad.** Que Wikipedia se mueva una hora después de las redes no prueba que las redes la movieran. El patrón entre plataformas es una pista para el analista, no una conclusión.
 - **Umbrales sin calibrar.** Los umbrales (z ≥ 4, Jaccard ≥ 0.7, puntuación ≥ 0.35) y los pesos de las alertas se eligieron con criterio, no con datos etiquetados de campañas reales. Con casos verificados se podrían ajustar y medir la precisión.
-- **Dashboard sin login.** Streamlit no tiene autenticación propia. El acceso se limita a `127.0.0.1` y a la tailnet del equipo, y el tablero solo muestra seudónimos.
+- **Una sola contraseña compartida.** Streamlit no tiene autenticación propia: el dashboard queda en internet detrás de un usuario y contraseña comunes (basic auth), sin cuentas por persona ni registro de quién entra. Por eso el tablero solo muestra seudónimos.
 - **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio (Jetstream, unas horas o días; Wikimedia, unos 7 días) y ningún consumidor pide más de 7 días atrás. Si Kafka pierde el último evento de una fuente (por ejemplo, al borrar sus volúmenes), la captura retoma desde el momento actual.
 
 ## Preguntas de análisis

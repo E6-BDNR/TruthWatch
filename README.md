@@ -429,7 +429,7 @@ flowchart LR
 ├── .env.example            # variables y contraseñas (copiar a .env)
 ├── mongo/                  # inicialización del clúster, colecciones y usuarios
 ├── cassandra/              # superusuario, keyspace, tablas y roles
-├── spark/                  # configuración de Spark y conectores
+├── spark/                  # imagen de Spark (la oficial con numpy), configuración y conectores
 ├── ingestion/              # consumidores de las 4 fuentes y sink a MongoDB
 ├── processing/             # jobs de Spark: curate, transform, graph, analysis y sus pruebas
 ├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
@@ -587,6 +587,10 @@ Al arrancar o reconectarse, cada consumidor lee en Kafka el último evento que p
 | Mastodon | `min_id` del último post de cada instancia; la API pagina hacia adelante. |
 | GDELT | Los archivos se llaman con su fecha (`YYYYMMDDHHMMSS`, cada 15 min), así que descarga todos los que falten desde el último `DATEADDED`. |
 
+**Nunca más de 7 días atrás.** Kafka borra por segmentos y nunca el activo, así que el último evento sigue ahí aunque el sistema haya estado apagado semanas. Sin un límite, GDELT y Mastodon (que guardan todo su histórico) recuperarían todo ese tiempo, y como `received_at` es la hora de llegada, esos eventos viejos se quedarían 7 días más en `raw`. Por eso cada consumidor acota su cursor a la retención de `raw` (`RETENTION` en [`ingestion/common.py`](ingestion/common.py)).
+
+**Límite de Mastodon.** Cada instancia permite 300 peticiones cada 5 minutos por IP. Al ponerse al día, el consumidor pide una página por segundo; si se acaba la cuota espera a `X-RateLimit-Reset` (o `Retry-After`) en lugar de reconectar.
+
 `tests/cursor.sh` apaga los consumidores de Bluesky y Wikimedia 2 minutos y cuenta los eventos por minuto **según la hora del evento**. Los minutos en que estuvieron apagados quedan igual de llenos que los demás:
 
 ```
@@ -647,9 +651,12 @@ En ningún caso se perdió ni se duplicó un evento. La última prueba muestra e
 
 ### Cómo correr las pruebas
 
+`carga.sh` espera mientras sigan llegando eventos y solo da por perdidos los que faltan tras `ESPERA` segundos sin avance (tope total: `MAXIMO`, 3600 s). Siempre borra sus eventos de prueba, aunque falle, y avisa si el sink tiene atraso de eventos reales, porque entonces el caudal medido incluye ese atraso.
+
 ```bash
 ./tests/carga.sh 100000           # carga sin fallas
 ./tests/carga.sh 300000 mongo     # también: router, kafka, sink, shard
+ESPERA=300 ./tests/carga.sh 100000   # segundos sin eventos nuevos antes de darlos por perdidos (180)
 ./tests/cursor.sh 120             # apaga los consumidores 2 minutos
 docker exec tw-mongo-router mongosh -u admin -p <contraseña> --authenticationDatabase admin \
   --eval "$(cat tests/consultas.js)"
@@ -816,7 +823,7 @@ docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authentication
 | [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
 | [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
 
-Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos:
+Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
 
 ```bash
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py
@@ -1025,7 +1032,7 @@ docker compose run --rm --no-deps dashboard python -m unittest discover tests
 - **Correlación no es causalidad.** Que Wikipedia se mueva una hora después de las redes no prueba que las redes la movieran. El patrón entre plataformas es una pista para el analista, no una conclusión.
 - **Umbrales sin calibrar.** Los umbrales (z ≥ 4, Jaccard ≥ 0.7, puntuación ≥ 0.35) y los pesos de las alertas se eligieron con criterio, no con datos etiquetados de campañas reales. Con casos verificados se podrían ajustar y medir la precisión.
 - **Dashboard sin login.** Streamlit no tiene autenticación propia. El acceso se limita a `127.0.0.1` y a la tailnet del equipo, y el tablero solo muestra seudónimos.
-- **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio. Además, el cursor vive en Kafka, que guarda 24 h: si el sistema está apagado más tiempo, la captura retoma desde el momento actual.
+- **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio (Jetstream, unas horas o días; Wikimedia, unos 7 días) y ningún consumidor pide más de 7 días atrás. Si Kafka pierde el último evento de una fuente (por ejemplo, al borrar sus volúmenes), la captura retoma desde el momento actual.
 
 ## Preguntas de análisis
 

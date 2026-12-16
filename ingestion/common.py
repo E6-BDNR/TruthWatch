@@ -1,12 +1,21 @@
 import json
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import cache
 
 from confluent_kafka import Consumer, Producer, TopicPartition
 
 KAFKA = "kafka-1:9092,kafka-2:9092,kafka-3:9092"
+
+# raw guarda 7 días desde la llegada (TTL de mongo/setup.js). Al retomar tras un apagado largo no se
+# pide a las fuentes nada más viejo: entraría con received_at de hoy y se quedaría 7 días más.
+RETENTION = timedelta(days=7)
+
+
+def oldest():
+    """Lo más viejo que se le pide a una fuente al retomar."""
+    return datetime.now(timezone.utc) - RETENTION
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s | %(message)s", datefmt="%H:%M:%S")
 

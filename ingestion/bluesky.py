@@ -2,7 +2,7 @@ import json
 
 from websockets.sync.client import connect
 
-from common import forever, last_events, publish
+from common import forever, last_events, oldest, publish
 
 URL = "wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post"
 
@@ -10,6 +10,8 @@ URL = "wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsk
 def run():
     # Retoma desde el time_us del último evento publicado; Jetstream reenvía lo que falte
     cursor = max((e["time_us"] for e in last_events("bluesky")), default=None)
+    if cursor:  # sin ir más atrás que la retención de raw
+        cursor = max(cursor, int(oldest().timestamp() * 1e6))
     with connect(URL + (f"&cursor={cursor}" if cursor else "")) as ws:
         for raw in ws:
             e = json.loads(raw)

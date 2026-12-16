@@ -24,8 +24,9 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 14. [Pruebas de la infraestructura](#pruebas-de-la-infraestructura)
 15. [Capa de ingesta](#capa-de-ingesta)
 16. [Capa de procesamiento](#capa-de-procesamiento)
-17. [Limitaciones](#limitaciones)
-18. [Preguntas de análisis](#preguntas-de-análisis)
+17. [Análisis de resultados](#análisis-de-resultados)
+18. [Limitaciones](#limitaciones)
+19. [Preguntas de análisis](#preguntas-de-análisis)
 
 ## Estado del proyecto
 
@@ -35,7 +36,7 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 | 2 | Infraestructura y configuración | **Entregada** |
 | 3 | Implementación de la capa de ingesta | **Implementada** |
 | 4 | Capa de procesamiento para analíticos | **Implementada** |
-| 5 | Análisis de resultados | Pendiente |
+| 5 | Análisis de resultados | **Implementada** |
 
 ## Equipo y organización
 
@@ -404,7 +405,7 @@ flowchart LR
     R --> SP
     SP --> CA
     SP --> N
-    CA --> V[Dashboard<br/>Etapa final]
+    R & CA & N --> V[Dashboard<br/>Streamlit]
 ```
 
 | Capa | Tecnología | Configuración | Rol |
@@ -430,8 +431,10 @@ flowchart LR
 ├── cassandra/              # superusuario, keyspace, tablas y roles
 ├── spark/                  # imagen de Spark (la oficial con numpy), configuración y conectores
 ├── ingestion/              # consumidores de las 4 fuentes y sink a MongoDB
-├── processing/             # jobs de Spark: curate, transform, graph y sus pruebas
+├── processing/             # jobs de Spark: curate, transform, graph, analysis y sus pruebas
 ├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
+├── dashboard/              # dashboard de Streamlit, gráficas, generador del reporte y contraseña (Caddyfile)
+├── docs/resultados/        # gráficas, tablas y trazabilidad generadas por report.py
 └── tests/                  # pruebas de carga, fallos y consultas puntuales
 ```
 
@@ -499,7 +502,7 @@ El contenedor `processing` corre la capa analítica cada 30 minutos (`INTERVAL` 
 
 ```bash
 docker exec tw-processing bash /jobs/run.sh
-docker logs -f tw-processing | grep -E "^\[(curate|transform|graph|run)\]"
+docker logs -f tw-processing | grep -E "^\[(curate|transform|graph|analysis|run)\]"
 ```
 
 Los dos scripts se pueden volver a correr sin romper nada. Después del primer arranque basta con `docker compose up -d`: los contenedores se reinician solos si fallan (`restart: unless-stopped`).
@@ -515,6 +518,7 @@ docker exec tw-spark-master /opt/spark/bin/spark-submit /jobs/check.py
 | MongoDB | `mongodb://<usuario>:<contraseña>@localhost:27017/?authSource=admin` |
 | Spark UI | <http://localhost:8080> |
 | Neo4j Browser | <http://localhost:7474> |
+| Dashboard | <http://localhost:8501> (usuario y contraseña de `.env`) |
 
 ## Pruebas de la infraestructura
 
@@ -707,7 +711,7 @@ flowchart LR
 | [`transform.py`](processing/transform.py) | `curated.posts`, `edits`, `news` | `curated.topic_windows`, `article_hours`, `clusters`; Cassandra | Lógica de negocio: series de tiempo por tema con z-score, actividad por artículo, grupos de casi-duplicados |
 | [`graph.py`](processing/graph.py) | `curated.*` | Neo4j | Grafo de cuentas, hashtags, entidades, editores, artículos y medios |
 
-[`run.sh`](processing/run.sh) los encadena. Si uno falla, los siguientes no corren y la siguiente vuelta retoma desde el último tramo guardado.
+[`run.sh`](processing/run.sh) los encadena, y al final corre [`analysis.py`](processing/analysis.py) (ver [Análisis de resultados](#análisis-de-resultados)). Si uno falla, los siguientes no corren y la siguiente vuelta retoma desde el último tramo guardado.
 
 ### Procesamiento incremental e idempotente
 
@@ -819,11 +823,197 @@ docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authentication
 | [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
 | [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
 
-Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
+Las dos suites pasan en Spark 3.5.7 local (17 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
 
 ```bash
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_pipeline.py
+```
+
+## Análisis de resultados
+
+La Etapa 5 convierte los datos procesados en respuestas a las [preguntas de análisis](#preguntas-de-análisis). El job [`analysis.py`](processing/analysis.py) corre al final de cada vuelta de `processing` (cada 30 minutos) sobre la ventana de los últimos 7 días y escribe sus resultados en `curated.insight_*`, `curated.alerts` y la tabla `alerts_by_day` de Cassandra. El [dashboard](#dashboard) los muestra en vivo y [`report.py`](dashboard/report.py) los documenta en este README.
+
+```mermaid
+flowchart LR
+    subgraph curated["MongoDB · curated"]
+        TW[(topic_windows)]
+        AH[(article_hours)]
+        CL[(clusters)]
+        N[(news)]
+    end
+    M[(Cassandra<br/>metrics_by_topic)]
+    A[analysis.py<br/>Spark]
+    subgraph out["Resultados"]
+        I[(curated.insight_*)]
+        AL[(curated.alerts<br/>Cassandra alerts_by_day)]
+        L[(curated.lineage)]
+    end
+    G[(Neo4j<br/>GDS)]
+    D[Dashboard<br/>Streamlit]
+    R[report.py<br/>docs/resultados · README]
+
+    TW & AH & CL & N & M --> A --> I & AL & L
+    I & AL & L --> D & R
+    G --> D & R
+```
+
+### Consultas analíticas
+
+| # | Pregunta | Técnica | Dónde corre | Resultado |
+| --- | --- | --- | --- | --- |
+| 1 | ¿Qué narrativas registran aumentos extraordinarios? | z-score contra las 24 h anteriores del mismo tema y agrupación de ventanas consecutivas en episodios (*gaps and islands*) | Spark · [`spikes`](processing/analysis.py) | `insight_spikes` |
+| 2 | ¿Hay grupos de publicaciones similares en intervalos muy cortos? | MinHash + LSH (Etapa 4), puntuación por cuentas, tamaño y rapidez; cuentas que reaparecen en varios grupos | Spark · [`cluster_ranking`, `recurrent_accounts`](processing/analysis.py) | `insight_clusters`, `insight_accounts` |
+| 3 | ¿Qué artículos presentan picos de ediciones y reversiones? | Ediciones humanas por artículo y hora: tasa de reversión, ediciones anónimas, concentración en la hora pico | Spark · [`edit_wars`](processing/analysis.py) | `insight_edit_wars` |
+| 4 | ¿Coinciden temporalmente las anomalías de las redes y de Wikipedia? | Correlación de Pearson con desfases de −6 a +6 h entre series horarias por entidad; las noticias de GDELT como control | Spark · [`cross_platform`](processing/analysis.py) | `insight_cross` |
+| 5 | ¿Cómo cambia la cobertura de cada país? | Tono diario ponderado por menciones y pendiente de una regresión lineal (`regr_slope`) | Spark · [`news_tone`](processing/analysis.py) | `insight_news_tone`, `insight_news_trend` |
+| 6 | ¿Qué hashtags conectan más conversaciones y qué narrativas forman? | PageRank ponderado y Louvain sobre `CO_OCCURS`; componentes conexas (WCC) sobre `SIMILAR` | Neo4j GDS · [`data.py`](dashboard/data.py) | Pestaña *Grafo* |
+| 7 | ¿Qué temas merecen una alerta para revisión humana? | Combinación ponderada de las señales anteriores por tema y día | Spark · [`alerts`](processing/analysis.py) | `alerts`, `alerts_by_day` |
+
+**1. Episodios de pico.** Una ventana de 15 minutos es pico si su z-score es ≥ 4 y tiene al menos 20 eventos. Las ventanas pico consecutivas de un tema forman un episodio: dentro de un tema, su número de ventana menos su posición en la lista es constante.
+
+```python
+n = (F.unix_timestamp("window_start") / 900).cast("long")
+hot = z.where((F.col("zscore") >= 4) & (F.col("events") >= 20)).withColumn("n", n)
+episodes = (hot.withColumn("island", F.col("n") - F.row_number().over(Window.partitionBy("topic", "source").orderBy("n")))
+               .groupBy("topic", "source", "island")
+               .agg(F.min("window_start").alias("start"), F.max("zscore").alias("peak_z"), F.max_by("baseline", "zscore"), ...))
+```
+
+Para cada episodio también se guarda qué fuentes subieron a la vez (z ≥ 3 en Bluesky, Mastodon, Wikipedia o GDELT por separado): un pico que aparece en una sola red es más sospechoso que uno que aparece en todas.
+
+**2. Coordinación.** Cada grupo de casi-duplicados recibe una puntuación que crece con las cuentas y las publicaciones y decrece con la duración: `log2(1 + cuentas) · log2(1 + posts) / log2(2 + minutos)`. Que una cuenta aparezca en varios grupos no prueba nada por sí solo, pero es la pista que un analista revisaría primero.
+
+**3. Disputas en Wikipedia.** `puntuación = reversiones × tasa de reversión × log2(1 + editores-hora)`. La tasa premia el conflicto y no solo el volumen; los editores-hora distinguen una disputa entre muchas personas del vandalismo de una sola.
+
+**4. Entre plataformas.** Para cada entidad se toma el desfase con la correlación más alta. Un desfase positivo en *redes → Wikipedia* quiere decir que Wikipedia reacciona después de las redes; en *noticias → redes*, que las redes reaccionan a las noticias. La correlación se calcula con un *self-join* por segundos Unix desplazados:
+
+```python
+pairs = a.crossJoin(lags).join(b, (F.col("qid") == F.col("qb")) & (F.col("tb") == F.col("t") + F.col("lag") * 3600))
+best = pairs.groupBy("qid", "lag").agg(F.corr("x", "y").alias("r"))   # y la fila con mayor r por entidad
+```
+
+**6. Grafo.** Se proyecta el grafo en memoria con Cypher, se corren los algoritmos y se libera la proyección:
+
+```cypher
+MATCH (a:Hashtag)-[r:CO_OCCURS]->(b:Hashtag) WHERE r.n >= $min_n
+WITH gds.graph.project('tw_tags', a, b, {relationshipType: 'CO_OCCURS', relationshipProperties: r {.n}},
+                       {undirectedRelationshipTypes: ['CO_OCCURS']}) AS g
+RETURN g.nodeCount, g.relationshipCount;
+
+CALL gds.pageRank.stream('tw_tags', {relationshipWeightProperty: 'n'}) YIELD nodeId, score
+RETURN gds.util.asNode(nodeId).tag AS hashtag, score ORDER BY score DESC LIMIT 25;
+```
+
+**7. Alertas.** Cada señal se normaliza de 0 a 1 y se pondera:
+
+| Señal | Peso | Valor |
+| --- | --- | --- |
+| Pico | 0.4 | z-score máximo del día ÷ 20, saturado en 1 |
+| Coordinación | 0.3 | Mejor grupo de casi-duplicados con el hashtag del tema o con un alias de su entidad ÷ 8 |
+| Wikipedia | 0.2 | Disputa en un artículo ligado a la entidad ÷ 10 |
+| Sin noticias | 0.1 | 1 si la entidad sube en redes sin correlación (r < 0.3) con las noticias |
+
+Una alerta se emite con puntuación ≥ 0.35 y al menos dos señales (o un pico con z ≥ 8). Su sujeto es siempre un **tema**, nunca una persona, y guarda la evidencia que la explica en formato JSON. Su `_id` se deriva del tema y el día, así que recalcular no la duplica. Cassandra la sirve por día, la consulta del tablero:
+
+```sql
+SELECT topic, kind, score, evidence FROM truthwatch.alerts_by_day WHERE day = '2026-12-14';
+```
+
+### Trazabilidad: del evento crudo a la alerta
+
+Cada documento limpio conserva el `raw_id` del evento del que salió, y cada agregado se puede reconstruir desde las capas anteriores. En cada corrida, `analysis.py` toma la alerta más alta y sigue un post real hacia atrás hasta `raw`. Guarda la cadena completa en `curated.lineage`, igual que una edición de Wikipedia hasta su disputa y una noticia de GDELT hasta el tono de su país.
+
+```mermaid
+flowchart LR
+    R["raw.bluesky<br/>evento del firehose<br/><code>_id = did/colección/rkey</code>"]
+    C["curated.posts<br/>limpio, seudónimo, entidades<br/><code>raw_id</code>"]
+    T["curated.topic_windows<br/>tema × fuente × 15 min"]
+    M["Cassandra metrics_by_topic<br/>línea base y z-score"]
+    S["curated.insight_spikes<br/>episodio de pico"]
+    A["alerts · alerts_by_day<br/>tema, puntuación, evidencia"]
+    R -->|curate.py| C -->|transform.py| T -->|transform.py| M -->|analysis.py| S -->|analysis.py| A
+```
+
+La pestaña *Trazabilidad* del dashboard muestra la cadena documento por documento, y [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md) guarda una copia. En la etapa cruda, el identificador de la cuenta se cambia por el mismo seudónimo que usa `curated`, y los comentarios y los nombres de usuario se omiten. La copia del repositorio tampoco incluye el texto de los posts.
+
+### Ciclo de vida del dato
+
+| Etapa | Dónde | Granularidad | Retención | Quién lo lee |
+| --- | --- | --- | --- | --- |
+| Crudo | MongoDB `raw.*` | Un documento por evento, tal como llegó | 7 días (TTL) | Spark (`curate.py`) |
+| Limpio y enriquecido | MongoDB `curated.posts`, `edits`, `news` | Un documento por evento, sin duplicados y con seudónimos | 7 días los posts y 30 días las ediciones (TTL); GDELT sin TTL | Spark |
+| Agregado | `curated.topic_windows`, `article_hours`, `clusters`; Cassandra | Tema × 15 min, artículo × hora, grupo | Lo que dure la fuente | Spark, dashboard |
+| Grafo | Neo4j | Cuentas, hashtags, entidades, artículos, medios | Acumulativo | GDS, dashboard |
+| Información estratégica | `curated.insight_*`, `alerts`, `lineage`; Cassandra `alerts_by_day` | Episodio, grupo, artículo, entidad, país, alerta | Se recalcula cada 30 min sobre 7 días | Dashboard, reporte |
+
+Cada etapa resume la anterior. Millones de eventos crudos se reducen a unas cuantas decenas de alertas, y cada una se puede rastrear de regreso. Los borrados de Bluesky se propagan a `curated` y, en la siguiente corrida, desaparecen también de los agregados y de los resultados.
+
+### Dashboard
+
+[`dashboard/app.py`](dashboard/app.py) (Streamlit + Altair) lee las tres bases con usuarios de solo lectura: `analyst` en MongoDB y `web_reader` en Cassandra, este con consistencia `ONE` para seguir respondiendo aunque caigan dos nodos. Cada pestaña responde una pregunta y pone la tabla con los datos junto a la gráfica:
+
+| Pestaña | Contenido |
+| --- | --- |
+| Resumen | Volumen por fuente, eventos descartados y el embudo del ciclo de vida |
+| Alertas | Temas para revisión humana con sus señales y la serie del tema |
+| Narrativas | Episodios de pico y la serie de cada tema contra su línea base |
+| Coordinación | Grupos de casi-duplicados, cuentas que reaparecen y comunidades del grafo (WCC) |
+| Wikipedia | Artículos en disputa |
+| Entre plataformas | Patrón dominante por entidad y sus tres series superpuestas |
+| Noticias | Cambio del tono por país y medios con más cobertura |
+| Grafo | PageRank y comunidades de hashtags (Louvain) |
+| Trazabilidad | Las tres cadenas, documento por documento |
+
+Las secciones son independientes: si una base no responde, esa sección lo avisa y las demás siguen funcionando. Las gráficas y sus librerías van incluidas en el contenedor, así que el tablero no necesita internet: basta con la red entre el navegador y el servidor.
+
+```bash
+docker compose up -d --build dashboard proxy    # http://localhost:8501 en el servidor
+tailscale funnel --bg 8501                      # https://<servidor>.<tailnet>.ts.net en internet
+```
+
+El dashboard no publica ningún puerto: delante tiene `proxy`, un Caddy que pide el usuario y la contraseña de `DASHBOARD_USER` y `DASHBOARD_PASSWORD` ([`dashboard/Caddyfile`](dashboard/Caddyfile)). Ese proxy escucha solo en `127.0.0.1:8501`, y Tailscale Funnel lo publica por HTTPS, así que se puede ver desde cualquier red sin instalar Tailscale. La conexión sale del servidor, así que no hay que abrir puertos en el router. Las bases de datos y Spark nunca se exponen. Funnel requiere activar MagicDNS y los certificados HTTPS en la consola de Tailscale. Para limitarlo solo al equipo, `tailscale serve --bg 8501` en lugar de `funnel`. Para probar la interfaz sin el clúster existe un modo con datos sintéticos, que el tablero anuncia en rojo arriba de todo:
+
+```bash
+cd dashboard && pip install -r requirements.txt && TW_SAMPLE=1 streamlit run app.py
+```
+
+### Resultados
+
+Las cifras, tablas y gráficas de esta sección las genera [`report.py`](dashboard/report.py) con los datos del clúster. Cada gráfica tiene al lado su CSV en [`docs/resultados/`](docs/resultados/). Para actualizarlas:
+
+```bash
+docker compose run --rm dashboard python report.py
+```
+
+<!-- resultados:inicio -->
+
+*Pendiente de generar con el clúster en marcha.*
+
+<!-- resultados:fin -->
+
+### Impacto para el negocio
+
+TruthWatch está pensado para equipos de verificación de datos, redacciones y equipos de integridad de plataformas. Su valor es **ordenar la atención**: de millones de eventos por semana saca una lista corta de temas con la evidencia necesaria para decidir si vale la pena investigarlos.
+
+- **Detección temprana.** Un episodio de pico se detecta en la siguiente vuelta de procesamiento (≤ 30 min) y viene con la línea base contra la que se compara. Un verificador sabe *cuánto* más de lo normal se está hablando de un tema, no solo que se habla.
+- **Separar lo orgánico de lo sospechoso.** La correlación con las noticias distingue un tema que sube porque pasó algo (las redes reaccionan a GDELT) de uno que sube sin explicación aparente. La segunda es la firma típica de una campaña.
+- **Coordinación medible.** Los grupos de casi-duplicados cuantifican cuántas cuentas publicaron lo mismo y en cuánto tiempo. Es una señal más objetiva que revisar publicaciones a mano y se puede auditar: cada grupo guarda sus miembros.
+- **Wikipedia como termómetro.** Las disputas de edición muestran qué temas están en conflicto en una fuente de referencia, y el desfase con las redes dice si Wikipedia va detrás de la conversación o delante.
+- **Contexto de cobertura.** El tono de GDELT por país y los medios que más cubren cada entidad ayudan a decidir dónde enfocar la verificación.
+- **Responsabilidad.** Ninguna alerta acusa a una persona. El sistema señala temas y patrones, guarda la evidencia y la decisión final queda en manos de una persona.
+
+### Pruebas del análisis
+
+| Archivo | Qué comprueba |
+| --- | --- |
+| [`processing/tests/test_analysis.py`](processing/tests/test_analysis.py) | 5 pruebas de las consultas con datos construidos a mano: episodios de pico y sus fuentes, desfase de la correlación cruzada, disputas de Wikipedia, pendiente del tono y grupos con cuentas recurrentes. |
+| [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los cuatro jobs de punta a punta: una campaña sintética de 30 cuentas con el mismo texto genera un pico, un grupo y una alerta de coordinación. Una disputa de Wikipedia y noticias de GDELT completan las cadenas de trazabilidad, sin datos personales en la etapa cruda. |
+| [`dashboard/tests/test_dashboard.py`](dashboard/tests/test_dashboard.py) | Las gráficas son Vega-Lite válido, con colores fijos por entidad y sin doble eje. Las nueve pestañas se dibujan sin errores y, sin bases de datos, cada sección avisa en lugar de romper la página. El reporte escribe sus PNG, CSV y el bloque del README sin texto de publicaciones. |
+
+```bash
+docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_analysis.py
+docker compose run --rm --no-deps dashboard python -m unittest discover tests
 ```
 
 ## Limitaciones
@@ -837,8 +1027,12 @@ docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --maste
 - **Interfaz de Spark sin login.** El puerto 8080 solo se abre en `127.0.0.1`.
 - **Espacio en disco.** Con el TTL de 7 días, el oplog limitado a 2 GB por nodo y Kafka con 24 h de retención, el proyecto se estabiliza en unos 120 GB.
 - **Diccionario de entidades acotado.** Solo se reconocen las ≈ 850 entidades de `entities.csv`; los temas fuera de él se siguen por hashtag, pero no se cruzan entre fuentes. El texto en idiomas sin espacios (japonés, chino) solo se liga por hashtag.
+- **Eventos muy atrasados.** Cuando llega un evento con fecha vieja (un post de Mastodon federado días después, una edición con fecha mal puesta), se recalcula solo la hora a la que pertenece, y como máximo 48 h antes de lo ya procesado. Un evento más viejo se guarda en `curated`, pero no cambia sus ventanas. Antes, un solo evento viejo obligaba a recalcular en bloque todo desde su fecha, hasta 7 días, en cada corrida.
 - **Grupos por hora.** Los casi-duplicados se buscan dentro de cada hora: dos copias publicadas a las 10:59 y a las 11:01 quedan en grupos distintos.
 - **Conteos del grafo.** Los contadores de Neo4j se suman en cada corrida. Si un job se interrumpe después de escribir en Neo4j y antes de guardar su estado, ese tramo se cuenta dos veces. `SIMILAR` no tiene este problema porque guarda conjuntos.
+- **Correlación no es causalidad.** Que Wikipedia se mueva una hora después de las redes no prueba que las redes la movieran. El patrón entre plataformas es una pista para el analista, no una conclusión.
+- **Umbrales sin calibrar.** Los umbrales (z ≥ 4, Jaccard ≥ 0.7, puntuación ≥ 0.35) y los pesos de las alertas se eligieron con criterio, no con datos etiquetados de campañas reales. Con casos verificados se podrían ajustar y medir la precisión.
+- **Una sola contraseña compartida.** Streamlit no tiene autenticación propia: el dashboard queda en internet detrás de un usuario y contraseña comunes (basic auth), sin cuentas por persona ni registro de quién entra. Por eso el tablero solo muestra seudónimos.
 - **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio (Jetstream, unas horas o días; Wikimedia, unos 7 días) y ningún consumidor pide más de 7 días atrás. Si Kafka pierde el último evento de una fuente (por ejemplo, al borrar sus volúmenes), la captura retoma desde el momento actual.
 
 ## Preguntas de análisis
@@ -848,3 +1042,5 @@ docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --maste
 3. ¿Qué artículos presentan picos de ediciones y posibles reversiones?
 4. ¿Coinciden temporalmente las anomalías de Bluesky y Wikipedia?
 5. ¿Qué temas y patrones merecen una alerta para revisión humana?
+
+Cada pregunta se responde con una consulta de [Análisis de resultados](#análisis-de-resultados) y una pestaña del dashboard. Además se analizan el tono de la cobertura por país (GDELT) y la centralidad de hashtags en el grafo (Neo4j GDS).

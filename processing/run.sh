@@ -5,7 +5,7 @@
 set -uo pipefail
 
 submit() { /opt/spark/bin/spark-submit --conf "spark.driver.host=$(hostname)" "/jobs/$1"; }
-once() { submit curate.py && submit transform.py && submit graph.py; }
+once() { submit curate.py && submit transform.py && submit graph.py && submit analysis.py; }
 
 [ "${1:-}" = loop ] || { once; exit; }
 

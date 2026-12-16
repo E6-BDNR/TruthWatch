@@ -1,0 +1,18 @@
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "dark"
+primaryColor = "#338ced"
+backgroundColor = "#0b1120"
+secondaryBackgroundColor = "#141c2e"
+textColor = "#e8ecf4"
+font = "sans serif"

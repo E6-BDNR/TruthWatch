@@ -124,7 +124,7 @@ services:
     <<: *spark-worker
     container_name: tw-spark-worker-2
 
-  # Driver de los jobs de la capa analítica: corre curate -> transform -> graph cada 30 min.
+  # Driver de los jobs de la capa analítica: corre curate -> transform -> graph -> analysis cada 30 min.
   # work-dir guarda los conectores descargados para no depender de internet al reiniciar.
   processing:
     <<: *spark
@@ -138,6 +138,37 @@ services:
       - ./data:/data:ro
       - spark-work:/opt/spark/work-dir
     depends_on: [spark-master, mongo-router, cassandra-3, neo4j]
+
+  # Etapa 5: dashboard (Streamlit) y generador del reporte. Solo lectura en las tres bases.
+  # Sin puerto publicado: solo se llega a él a través de proxy, que pide la contraseña.
+  dashboard:
+    build: ./dashboard
+    container_name: tw-dashboard
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      MONGO_ANALYST_PASSWORD: ${MONGO_ANALYST_PASSWORD:?falta en .env}
+      CASSANDRA_WEB_PASSWORD: ${CASSANDRA_WEB_PASSWORD:?falta en .env}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?falta en .env}
+      TW_REPO: /repo
+    # report.py escribe aquí las gráficas y el bloque de resultados del README
+    volumes: [./docs:/repo/docs, ./README.md:/repo/README.md]
+    depends_on: [mongo-router, cassandra-3, neo4j]
+
+  # Contraseña del dashboard (basic auth). Escucha en localhost; Tailscale Funnel lo publica.
+  # La contraseña se convierte a bcrypt al arrancar, así el .env no guarda hashes con $.
+  proxy:
+    image: caddy:2-alpine
+    container_name: tw-proxy
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      DASHBOARD_USER: ${DASHBOARD_USER:?falta en .env}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?falta en .env}
+    command: sh -c 'export DASHBOARD_HASH="$$(caddy hash-password --plaintext "$$DASHBOARD_PASSWORD")" && exec caddy run --config /etc/caddy/Caddyfile'
+    ports: ["127.0.0.1:8501:8501"]
+    volumes: [./dashboard/Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on: [dashboard]
 
   # Se levantan uno tras otro: Cassandra no admite que varios nodos se unan a la vez
   cassandra-1:

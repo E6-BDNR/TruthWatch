@@ -34,6 +34,26 @@ cql admin "$CASSANDRA_SUPERUSER_PASSWORD" <<CQL
     PRIMARY KEY (day, created_at, alert_id)
   ) WITH CLUSTERING ORDER BY (created_at DESC, alert_id ASC);
 
+  -- Etapa 4: columnas de la línea base y tablas de la capa analítica
+  ALTER TABLE truthwatch.metrics_by_topic ADD IF NOT EXISTS authors int;
+  ALTER TABLE truthwatch.metrics_by_topic ADD IF NOT EXISTS baseline double;
+  ALTER TABLE truthwatch.metrics_by_topic ADD IF NOT EXISTS kind text;
+
+  -- Actividad humana por artículo de Wikipedia y hora, la más reciente primero
+  CREATE TABLE IF NOT EXISTS truthwatch.edits_by_article (
+    wiki text, title text, hour timestamp,
+    edits int, bot_edits int, editors int, anon_edits int, reverts int, bytes_changed bigint,
+    PRIMARY KEY ((wiki, title), hour)
+  ) WITH CLUSTERING ORDER BY (hour DESC);
+
+  -- Grupos de posts casi idénticos de cuentas distintas, por día
+  CREATE TABLE IF NOT EXISTS truthwatch.clusters_by_day (
+    day date, first_seen timestamp, cluster_id text,
+    size int, authors int, variants int, span_s bigint,
+    sources list<text>, hashtags list<text>, example_post text,
+    PRIMARY KEY (day, first_seen, cluster_id)
+  ) WITH CLUSTERING ORDER BY (first_seen DESC, cluster_id ASC);
+
   CREATE ROLE IF NOT EXISTS spark_writer WITH LOGIN = true AND PASSWORD = '$CASSANDRA_SPARK_PASSWORD';
   CREATE ROLE IF NOT EXISTS web_reader WITH LOGIN = true AND PASSWORD = '$CASSANDRA_WEB_PASSWORD';
   GRANT SELECT ON KEYSPACE truthwatch TO spark_writer;

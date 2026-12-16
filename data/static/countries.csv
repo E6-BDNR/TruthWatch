@@ -1,0 +1,210 @@
+qid,iso2,iso3,fips,name,continent
+Q1000,GA,GAB,GB,Gabón,África
+Q1005,GM,GMB,GA,Gambia,África
+Q1006,GN,GIN,GV,Guinea,África
+Q1007,GW,GNB,PU,Guinea-Bisáu,África
+Q1008,CI,CIV,IV,Costa de Marfil,África
+Q1009,CM,CMR,CM,Camerún,África
+Q1011,CV,CPV,CV,Cabo Verde,África
+Q1013,LS,LSO,LT,Lesoto,África
+Q1014,LR,LBR,LI,Liberia,África
+Q1016,LY,LBY,LY,Libia,África
+Q1019,MG,MDG,MA,Madagascar,África
+Q1020,MW,MWI,MI,Malaui,África
+Q1025,MR,MRT,MR,Mauritania,África
+Q1027,MU,MUS,MP,Mauricio,África
+Q1028,MA,MAR,MO,Marruecos,África
+Q1029,MZ,MOZ,MZ,Mozambique,África
+Q1030,NA,NAM,WA,Namibia,África
+Q1032,NE,NER,NG,Níger,África
+Q1033,NG,NGA,NI,Nigeria,África
+Q1036,UG,UGA,UG,Uganda,África
+Q1037,RW,RWA,RW,Ruanda,África
+Q1039,ST,STP,TP,Santo Tomé y Príncipe,África
+Q1041,SN,SEN,SG,Senegal,África
+Q1042,SC,SYC,SE,Seychelles,África
+Q1044,SL,SLE,SL,Sierra Leona,África
+Q1045,SO,SOM,SO,Somalia,África
+Q1049,SD,SDN,SU,Sudán,África
+Q1050,SZ,SWZ,WZ,Suazilandia,África
+Q114,KE,KEN,KE,Kenia,África
+Q115,ET,ETH,ET,Etiopía,África
+Q117,GH,GHA,GH,Ghana,África
+Q1246,XK,XKS,KV,Kosovo,Europa
+Q142,FR,FRA,FR,Francia,Europa
+Q145,GB,GBR,UK,Reino Unido,Europa
+Q148,CN,CHN,CH,República Popular China,Asia
+Q155,BR,BRA,BR,Brasil,América del Sur
+Q159,RU,RUS,RS,Rusia,Asia
+Q159,RU,RUS,RS,Rusia,Eurasia
+Q159,RU,RUS,RS,Rusia,Europa
+Q16,CA,CAN,CA,Canadá,América del Norte
+Q17,JP,JPN,JA,Japón,Asia
+Q183,DE,DEU,GM,Alemania,Europa
+Q184,BY,BLR,BO,Bielorrusia,Europa
+Q189,IS,ISL,IC,Islandia,Europa
+Q191,EE,EST,EN,Estonia,Europa
+Q20,NO,NOR,NO,Noruega,Europa
+Q211,LV,LVA,LG,Letonia,Europa
+Q212,UA,UKR,UP,Ucrania,Europa
+Q21203,AW,ABW,AA,Aruba,América del Norte
+Q213,CZ,CZE,EZ,República Checa,Europa
+Q214,SK,SVK,LO,Eslovaquia,Europa
+Q215,SI,SVN,SI,Eslovenia,Europa
+Q217,MD,MDA,MD,Moldavia,Europa
+Q218,RO,ROU,RO,Rumania,Europa
+Q219,BG,BGR,BU,Bulgaria,Europa
+Q219060,PS,PSE,,Palestina,Asia
+Q221,MK,MKD,MK,Macedonia del Norte,Europa
+Q222,AL,ALB,AL,Albania,Europa
+Q224,HR,HRV,HR,Croacia,Europa
+Q225,BA,BIH,BK,Bosnia y Herzegovina,Europa
+Q227,AZ,AZE,AJ,Azerbaiyán,Asia
+Q228,AD,AND,AN,Andorra,Europa
+Q229,CY,CYP,CY,Chipre,Europa
+Q230,GE,GEO,GG,Georgia,Europa
+Q232,KZ,KAZ,KZ,Kazajistán,Asia
+Q232,KZ,KAZ,KZ,Kazajistán,Europa
+Q233,MT,MLT,MT,Malta,Europa
+Q235,MC,MCO,MN,Mónaco,Europa
+Q236,ME,MNE,MJ,Montenegro,Europa
+Q237,VA,VAT,VT,Ciudad del Vaticano,Europa
+Q238,SM,SMR,SM,San Marino,Europa
+Q241,CU,CUB,CU,Cuba,América del Norte
+Q242,BZ,BLZ,BH,Belice,América del Norte
+Q244,BB,BRB,BB,Barbados,América del Norte
+Q252,ID,IDN,ID,Indonesia,Asia
+Q25279,CW,CUW,UC,Curazao,América del Norte
+Q258,ZA,ZAF,SF,Sudáfrica,África
+Q262,DZ,DZA,AG,Argelia,África
+Q26273,SX,SXM,NN,San Martín,América del Norte
+Q265,UZ,UZB,UZ,Uzbekistán,Asia
+Q26988,CK,COK,CW,Islas Cook,Oceanía insular
+Q27,IE,IRL,EI,Irlanda,Europa
+Q28,HU,HUN,HU,Hungría,Europa
+Q29,ES,ESP,SP,España,Europa
+Q298,CL,CHL,CI,Chile,América del Sur
+Q29999,NL,NLD,,Reino de los Países Bajos,Europa
+Q30,US,USA,US,Estados Unidos,América del Norte
+Q31,BE,BEL,BE,Bélgica,Europa
+Q32,LU,LUX,LU,Luxemburgo,Europa
+Q33,FI,FIN,FI,Finlandia,Europa
+Q334,SG,SGP,SN,Singapur,Asia
+Q34,SE,SWE,SW,Suecia,Europa
+Q34020,NU,NIU,NE,Niue,Oceanía insular
+Q347,LI,LIE,LS,Liechtenstein,Europa
+Q35,DK,DNK,,Dinamarca,Europa
+Q36,PL,POL,PL,Polonia,Europa
+Q37,LT,LTU,LH,Lituania,Europa
+Q38,IT,ITA,IT,Italia,Europa
+Q39,CH,CHE,SZ,Suiza,Europa
+Q398,BH,BHR,BA,Baréin,Asia
+Q399,AM,ARM,AM,Armenia,Asia
+Q40,AT,AUT,AU,Austria,Europa
+Q403,RS,SRB,RI,Serbia,Europa
+Q408,AU,AUS,AS,Australia,Oceanía
+Q41,GR,GRC,GR,Grecia,Europa
+Q414,AR,ARG,AR,Argentina,América del Sur
+Q419,PE,PER,PE,Perú,América del Sur
+Q423,KP,PRK,KN,Corea del Norte,Asia
+Q424,KH,KHM,CB,Camboya,Asia
+Q43,TR,TUR,TU,Turquía,Asia
+Q43,TR,TUR,TU,Turquía,Europa
+Q45,PT,PRT,PO,Portugal,Europa
+Q574,TL,TLS,TT,Timor Oriental,Asia
+Q657,TD,TCD,CD,Chad,África
+Q664,NZ,NZL,NZ,Nueva Zelanda,Oceanía
+Q668,IN,IND,IN,India,Asia
+Q672,TV,TUV,TV,Tuvalu,Oceanía
+Q672,TV,TUV,TV,Tuvalu,Oceanía insular
+Q678,TO,TON,TN,Tonga,Oceanía
+Q683,WS,WSM,WS,Samoa,Oceanía
+Q685,SB,SLB,BP,Islas Salomón,Oceanía
+Q685,SB,SLB,BP,Islas Salomón,Oceanía insular
+Q686,VU,VUT,NH,Vanuatu,Oceanía insular
+Q691,PG,PNG,PP,Papúa Nueva Guinea,Oceanía
+Q695,PW,PLW,PS,Palaos,Oceanía
+Q695,PW,PLW,PS,Palaos,Oceanía insular
+Q697,NR,NRU,NR,Nauru,Oceanía
+Q702,FM,FSM,FM,Estados Federados de Micronesia,Oceanía
+Q709,MH,MHL,RM,Islas Marshall,Oceanía
+Q710,KI,KIR,KR,Kiribati,Oceanía
+Q710,KI,KIR,KR,Kiribati,Oceanía insular
+Q711,MN,MNG,MG,Mongolia,Asia
+Q712,FJ,FJI,FJ,Fiyi,Oceanía insular
+Q717,VE,VEN,VE,Venezuela,América del Sur
+Q730,SR,SUR,NS,Surinam,América del Sur
+Q733,PY,PRY,PA,Paraguay,América del Sur
+Q734,GY,GUY,GY,Guyana,América del Sur
+Q736,EC,ECU,EC,Ecuador,América del Sur
+Q739,CO,COL,CO,Colombia,América del Sur
+Q750,BO,BOL,BL,Bolivia,América del Sur
+Q754,TT,TTO,TD,Trinidad y Tobago,América del Norte
+Q757,VC,VCT,VC,San Vicente y las Granadinas,América del Norte
+Q760,LC,LCA,ST,Santa Lucía,América del Norte
+Q763,KN,KNA,SC,San Cristóbal y Nieves,América del Norte
+Q766,JM,JAM,JM,Jamaica,América del Norte
+Q769,GD,GRD,GJ,Granada,América del Norte
+Q77,UY,URY,UY,Uruguay,América del Sur
+Q774,GT,GTM,GT,Guatemala,América del Norte
+Q778,BS,BHS,BF,Bahamas,América del Norte
+Q781,AG,ATG,AC,Antigua y Barbuda,América del Norte
+Q783,HN,HND,HO,Honduras,América del Norte
+Q784,DM,DMA,DO,Dominica,América del Norte
+Q786,DO,DOM,DR,República Dominicana,América del Norte
+Q79,EG,EGY,EG,Egipto,África
+Q790,HT,HTI,HA,Haití,América del Norte
+Q792,SV,SLV,ES,El Salvador,América del Norte
+Q794,IR,IRN,IR,Irán,Asia
+Q796,IQ,IRQ,IZ,Irak,Asia
+Q800,CR,CRI,CS,Costa Rica,América del Norte
+Q801,IL,ISR,IS,Israel,Asia
+Q804,PA,PAN,PM,Panamá,América del Norte
+Q805,YE,YEM,YM,Yemen,Asia
+Q810,JO,JOR,JO,Jordania,Asia
+Q811,NI,NIC,NU,Nicaragua,América del Norte
+Q813,KG,KGZ,KG,Kirguistán,Asia
+Q817,KW,KWT,KU,Kuwait,Asia
+Q819,LA,LAO,LA,Laos,Asia
+Q822,LB,LBN,LE,Líbano,Asia
+Q826,MV,MDV,MV,Maldivas,Asia
+Q833,MY,MYS,MY,Malasia,Asia
+Q836,MM,MMR,BM,Birmania,Asia
+Q837,NP,NPL,NP,Nepal,Asia
+Q842,OM,OMN,MU,Omán,Asia
+Q843,PK,PAK,PK,Pakistán,Asia
+Q846,QA,QAT,QA,Catar,Asia
+Q851,SA,SAU,SA,Arabia Saudí,Asia
+Q854,LK,LKA,CE,Sri Lanka,Asia
+Q858,SY,SYR,SY,Siria,Asia
+Q863,TJ,TJK,TI,Tayikistán,Asia
+Q869,TH,THA,TH,Tailandia,Asia
+Q874,TM,TKM,TX,Turkmenistán,Asia
+Q878,AE,ARE,AE,Emiratos Árabes Unidos,Asia
+Q881,VN,VNM,VM,Vietnam,Asia
+Q884,KR,KOR,KS,Corea del Sur,Asia
+Q889,AF,AFG,AF,Afganistán,Asia
+Q902,BD,BGD,BG,Bangladés,Asia
+Q912,ML,MLI,ML,Mali,África
+Q916,AO,AGO,AO,Angola,África
+Q917,BT,BTN,BT,Bután,Asia
+Q921,BN,BRN,BX,Brunéi,Asia
+Q924,TZ,TZA,TZ,Tanzania,África
+Q928,PH,PHL,RP,Filipinas,Asia
+Q929,CF,CAF,CT,República Centroafricana,África
+Q945,TG,TGO,TO,Togo,África
+Q948,TN,TUN,TS,Túnez,África
+Q953,ZM,ZMB,ZA,Zambia,África
+Q954,ZW,ZWE,ZI,Zimbabue,África
+Q958,SS,SSD,OD,Sudán del Sur,África
+Q96,MX,MEX,MX,México,América del Norte
+Q962,BJ,BEN,BN,Benín,África
+Q963,BW,BWA,BC,Botsuana,África
+Q965,BF,BFA,UV,Burkina Faso,África
+Q967,BI,BDI,BY,Burundi,África
+Q970,KM,COM,CN,Comoras,África
+Q971,CG,COG,CF,Congo,África
+Q974,CD,COD,CG,República Democrática del Congo,África
+Q977,DJ,DJI,DJ,Yibuti,África
+Q983,GQ,GNQ,EK,Guinea Ecuatorial,África
+Q986,ER,ERI,ER,Eritrea,África

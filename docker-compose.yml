@@ -59,7 +59,9 @@ x-ingest: &ingest
 
 # Spark standalone: el driver corre en el master con spark-submit
 x-spark: &spark
-  image: apache/spark:3.5.7-scala2.12-java17-python3-ubuntu
+  # apache/spark:3.5.7 con numpy (spark/Dockerfile)
+  build: ./spark
+  image: truthwatch-spark
   restart: unless-stopped
   # Cada contenedor recibe solo las contraseñas que usa
   environment:
@@ -68,7 +70,8 @@ x-spark: &spark
     MONGO_SPARK_PASSWORD: ${MONGO_SPARK_PASSWORD:?falta en .env}
     CASSANDRA_SPARK_PASSWORD: ${CASSANDRA_SPARK_PASSWORD:?falta en .env}
     NEO4J_PASSWORD: ${NEO4J_PASSWORD:?falta en .env}
-  volumes: [./spark/spark-defaults.conf:/spark-defaults.conf:ro, ./processing:/jobs:ro]
+    TW_SALT: ${TW_SALT:?falta en .env}
+  volumes: [./spark/spark-defaults.conf:/spark-defaults.conf:ro, ./processing:/jobs:ro, ./data:/data:ro]
   # El secreto compartido viene del .env y se agrega a la configuración al arrancar
   entrypoint:
     - bash
@@ -120,6 +123,21 @@ services:
   spark-worker-2:
     <<: *spark-worker
     container_name: tw-spark-worker-2
+
+  # Driver de los jobs de la capa analítica: corre curate -> transform -> graph cada 30 min.
+  # work-dir guarda los conectores descargados para no depender de internet al reiniciar.
+  processing:
+    <<: *spark
+    container_name: tw-processing
+    hostname: processing
+    mem_limit: 2g
+    command: bash /jobs/run.sh loop
+    volumes:
+      - ./spark/spark-defaults.conf:/spark-defaults.conf:ro
+      - ./processing:/jobs:ro
+      - ./data:/data:ro
+      - spark-work:/opt/spark/work-dir
+    depends_on: [spark-master, mongo-router, cassandra-3, neo4j]
 
   # Se levantan uno tras otro: Cassandra no admite que varios nodos se unan a la vez
   cassandra-1:
@@ -245,6 +263,7 @@ services:
     volumes: [./mongo/keyfile:/keyfile:ro]
 
 volumes:
+  spark-work:
   cassandra-1:
   cassandra-2:
   cassandra-3:

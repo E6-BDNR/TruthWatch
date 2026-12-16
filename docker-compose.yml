@@ -89,7 +89,8 @@ x-spark-worker: &spark-worker
 x-cassandra: &cassandra
   image: cassandra:5.0
   restart: unless-stopped
-  mem_limit: 1536m
+  # Heap más caché de páginas: con CASSANDRA_HEAP=1G hace falta CASSANDRA_MEM=2g
+  mem_limit: ${CASSANDRA_MEM:-1536m}
   environment:
     CASSANDRA_CLUSTER_NAME: truthwatch
     CASSANDRA_SEEDS: cassandra-1
@@ -288,7 +289,8 @@ services:
   mongo-router:
     <<: *mongo
     container_name: tw-mongo-router
-    mem_limit: 256m
+    # 384m: los scripts y las consultas corren mongosh dentro de este contenedor
+    mem_limit: 384m
     command: mongos --configdb cfg/mongo-cfg-1:27017,mongo-cfg-2:27017,mongo-cfg-3:27017
     ports: ["127.0.0.1:27017:27017"]
     volumes: [./mongo/keyfile:/keyfile:ro]

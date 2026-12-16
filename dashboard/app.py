@@ -66,6 +66,19 @@ st.markdown(
     .tw-kpi-dot {display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; vertical-align: 0}
     .tw-kpi-value {color: var(--tw-ink); font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums}
 
+    /* Inicio */
+    .tw-lead {color: var(--tw-ink-2); font-size: 1rem; line-height: 1.65; max-width: 760px; margin: 0 0 .5rem}
+    .tw-lead-2 {color: var(--tw-ink-3); font-size: .9rem; margin-bottom: 1.2rem}
+    .tw-h {color: var(--tw-ink); font-size: 1.05rem; font-weight: 600; margin: 1.8rem 0 .8rem}
+    .tw-flow {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem}
+    .tw-flow-step {padding-top: .7rem; border-top: 2px solid var(--tw-line-2)}
+    .tw-flow-step:last-child {border-top-color: var(--tw-accent)}
+    .tw-flow-n {display: block; color: var(--tw-ink-3); font-size: .75rem; font-variant-numeric: tabular-nums; margin-bottom: .2rem}
+    .tw-flow-step b {display: block; color: var(--tw-ink); font-size: .92rem; font-weight: 600; margin-bottom: .25rem}
+    .tw-flow-step > span:last-child {color: var(--tw-ink-2); font-size: .85rem; line-height: 1.45}
+    .tw-note {color: var(--tw-ink-3); font-size: .85rem; margin-top: 1.4rem}
+    .tw-gap {height: 1.6rem}
+
     /* Pregunta de cada pestaña y su método plegado */
     .tw-q {color: var(--tw-ink); font-size: 1.3rem; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; margin: .1rem 0 .5rem}
     [data-testid="stExpander"] details {border: none; border-left: 2px solid var(--tw-line-2); border-radius: 0; background: transparent}
@@ -202,33 +215,53 @@ st.markdown(
 if SAMPLE:
     st.error("Datos sintéticos de prueba: TW_SAMPLE=1. Nada de lo que se ve aquí es real.", icon=":material/science:")
 
-tabs = st.tabs(["Resumen", "Alertas", "Narrativas", "Coordinación", "Wikipedia", "Entre plataformas", "Noticias", "Grafo", "Trazabilidad"])
+tabs = st.tabs(["Inicio", "Alertas", "Narrativas", "Coordinación", "Wikipedia", "Entre plataformas", "Noticias", "Grafo", "Datos y trazabilidad"])
 
-# ------------------------------------------------------------------ Resumen
+# ------------------------------------------------------------------ Inicio
+
+FLOW = [("Captura", "Bluesky, Mastodon, Wikipedia y GDELT llegan de forma continua a través de Kafka."),
+        ("Ingesta", "MongoDB guarda cada evento crudo (raw) y su versión limpia (curated)."),
+        ("Análisis", "Spark busca picos, grupos casi idénticos, disputas y correlaciones cada 30 minutos."),
+        ("Resultados", "Cassandra guarda métricas y alertas; Neo4j, el grafo de cuentas y hashtags."),
+        ("Revisión", "Este tablero reúne la evidencia para que una persona decida.")]
 
 with tabs[0]:
-    def render_summary(q):
-        al = cached(data.insight, "alerts")
-        cl = cached(data.insight, "insight_clusters")
-        wars = cached(data.insight, "insight_edit_wars")
-        kpis([("Eventos crudos procesados", f"{int(q.raw.sum()):,}"),
-              ("Documentos limpios", f"{int(q.curated.sum()):,}"),
+    st.markdown(
+        '<div class="tw-q">¿Hay señales de manipulación informativa esta semana?</div>'
+        '<p class="tw-lead">TruthWatch observa la conversación pública en Bluesky y Mastodon, las ediciones de Wikipedia y la cobertura '
+        'de noticias de GDELT. Sobre cada tema combina cuatro señales: picos de actividad, grupos de publicaciones casi idénticas, '
+        'disputas en Wikipedia y ausencia de noticias que expliquen el pico. Los temas con más evidencia pasan a revisión humana.</p>'
+        '<p class="tw-lead tw-lead-2">Una alerta no acusa a nadie: resume evidencia sobre un tema. Las cuentas y los editores aparecen con seudónimo.</p>',
+        unsafe_allow_html=True,
+    )
+
+    def render_home(res):
+        al_detail, al, cl, wars, spikes = res
+        kpis([("Alertas para revisión", f"{len(al):,}"),
               ("Grupos coordinados", f"{len(cl):,}"),
               ("Artículos en disputa", f"{len(wars):,}"),
-              ("Alertas para revisión", f"{len(al):,}")])
-        chart(charts.quality_bars(q))
-        tw = cached(data.volumes)
-        spikes = cached(data.insight, "insight_spikes")
-        stages = pd.DataFrame({
-            "etapa": ["Eventos crudos (raw)", "Documentos limpios (curated)", "Temas por ventana", "Episodios de pico", "Alertas"],
-            "registros": [q.raw.sum(), q.curated.sum(), tw["topic_windows"], len(spikes), max(len(al), 1)],
-        })
-        chart(charts.lifecycle_funnel(stages))
-        table(q.assign(source=q.source.map(lambda x: charts.SOURCE_NAMES.get(x, x))), ["source", "raw", "curated", "discarded", "entity_rate"],
-              {"source": "Fuente", "raw": "Crudos", "curated": "Limpios", "discarded": "Descartados", "entity_rate": "Ligados a una entidad"},
-              {"Ligados a una entidad": st.column_config.NumberColumn(format="percent")})
+              ("Episodios de pico", f"{len(spikes):,}")])
+        if not al_detail.empty:
+            left, right = st.columns(2)
+            with left:
+                # misma altura que la serie de al lado; el párrafo de arriba ya explica qué es una alerta
+                chart(charts.alerts_bar(al_detail, top=5).properties(
+                    title=alt.TitleParams("Temas para revisión humana", subtitle="Las 5 con mayor puntuación"), height=260))
+            with right:
+                top = al_detail.sort_values("score", ascending=False).iloc[0].topic
+                section(lambda: cached(data.topic_series, top), lambda s: chart(charts.topic_timeline(s, top)), f"la serie de {top}")
+        if not cl.empty:
+            chart(charts.clusters_scatter(cl))
 
-    section(lambda: cached(data.quality), render_summary, "datos de calidad")
+    section(lambda: (cached(data.alerts), cached(data.insight, "alerts"), cached(data.insight, "insight_clusters"),
+                     cached(data.insight, "insight_edit_wars"), cached(data.insight, "insight_spikes")),
+            render_home, "los hallazgos de la semana")
+
+    st.markdown('<div class="tw-h">Cómo funciona</div><div class="tw-flow">'
+                + "".join(f'<div class="tw-flow-step"><span class="tw-flow-n">{i}</span><b>{t}</b><span>{d}</span></div>'
+                          for i, (t, d) in enumerate(FLOW, 1))
+                + '</div><div class="tw-note">El detalle de cada señal está en su pestaña; el recorrido de un evento real, en Datos y trazabilidad.</div>',
+                unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ Alertas
 
@@ -387,11 +420,34 @@ with tabs[7]:
     section(lambda: cached(data.graph_size, ttl=900),
             lambda g: st.caption("Tamaño del grafo: " + " · ".join(f"{r.label}: {int(r.n):,}" for r in g.itertuples())), "el tamaño del grafo")
 
-# ------------------------------------------------------------------ Trazabilidad
+# ------------------------------------------------------------------ Datos y trazabilidad
 
 with tabs[8]:
-    intro("Del evento crudo a la información estratégica",
-          "Un evento real seguido por todas las capas. En la etapa cruda, "
+    intro("¿De dónde salen los datos y cuántos sobreviven a la limpieza?",
+          "Por fuente: cuántos eventos crudos entraron, cuántos quedaron como documento limpio en curated y cuántos se descartaron "
+          "(duplicados, versiones anteriores y eventos sin interés analítico). El ciclo de vida muestra el volumen de cada etapa.")
+
+    def render_summary(q):
+        al = cached(data.insight, "alerts")
+        kpis([("Eventos crudos procesados", f"{int(q.raw.sum()):,}"),
+              ("Documentos limpios", f"{int(q.curated.sum()):,}")])
+        chart(charts.quality_bars(q))
+        tw = cached(data.volumes)
+        spikes = cached(data.insight, "insight_spikes")
+        stages = pd.DataFrame({
+            "etapa": ["Eventos crudos (raw)", "Documentos limpios (curated)", "Temas por ventana", "Episodios de pico", "Alertas"],
+            "registros": [q.raw.sum(), q.curated.sum(), tw["topic_windows"], len(spikes), max(len(al), 1)],
+        })
+        chart(charts.lifecycle_funnel(stages))
+        table(q.assign(source=q.source.map(lambda x: charts.SOURCE_NAMES.get(x, x))), ["source", "raw", "curated", "discarded", "entity_rate"],
+              {"source": "Fuente", "raw": "Crudos", "curated": "Limpios", "discarded": "Descartados", "entity_rate": "Ligados a una entidad"},
+              {"Ligados a una entidad": st.column_config.NumberColumn(format="percent")})
+
+    section(lambda: cached(data.quality), render_summary, "datos de calidad")
+
+    st.markdown('<div class="tw-gap"></div>', unsafe_allow_html=True)
+    intro("¿Cómo se ve un evento real en cada capa?",
+          "**Del evento crudo a la información estratégica.** Un evento real seguido por todas las capas. En la etapa cruda, "
           "las cuentas aparecen con el mismo seudónimo que en curated y los comentarios se omiten.")
     CHAINS = {"post": "Post de una red social → alerta", "wiki": "Edición de Wikipedia → artículo en disputa", "news": "Noticia de GDELT → tono del país"}
 

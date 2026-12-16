@@ -29,72 +29,65 @@ charts.set_mode("dark")
 st.markdown(
     """<style>
     :root {
-        --tw-bg: #0b1120; --tw-card: #141c2e; --tw-card-2: #182136; --tw-line: #232c40; --tw-line-2: #2e3850;
-        --tw-ink: #e8ecf4; --tw-ink-2: #9aa4b8; --tw-ink-3: #6b7489; --tw-accent: #338ced; --tw-danger: #eb6263;
+        --tw-bg: #0b1120; --tw-card: #141c2e; --tw-line: #232c40; --tw-line-2: #2e3850;
+        --tw-ink: #e8ecf4; --tw-ink-2: #9aa4b8; --tw-ink-3: #6b7489; --tw-accent: #338ced;
         --tw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     }
     html, body, [data-testid="stAppViewContainer"], .stMarkdown, button, input, textarea, select {font-family: var(--tw-font)}
-    [data-testid="stAppViewContainer"] {
-        background: radial-gradient(1200px 500px at 15% -10%, rgba(51,140,237,.10), transparent 60%), var(--tw-bg);
-    }
+    [data-testid="stAppViewContainer"] {background: var(--tw-bg)}
     [data-testid="stHeader"] {background: transparent; height: 0}
     [data-testid="stToolbar"], [data-testid="stDecoration"] {display: none}
-    .block-container {padding: 1.6rem 2.2rem 3rem; max-width: 1320px}
+    .block-container {padding: 1.8rem 2.2rem 3rem; max-width: 1240px}
 
     /* Encabezado */
-    .tw-top {display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-             padding: .9rem 1.2rem; background: var(--tw-card); border: 1px solid var(--tw-line); border-radius: 14px}
-    .tw-brand {display: flex; align-items: center; gap: .7rem; font-size: 1.35rem; font-weight: 700; color: var(--tw-ink); letter-spacing: -.01em}
-    .tw-logo {display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
-              background: linear-gradient(135deg, rgba(51,140,237,.28), rgba(51,140,237,.08)); border: 1px solid rgba(51,140,237,.35)}
-    .tw-pill {display: inline-flex; align-items: center; gap: .5rem; padding: .42rem .8rem; border-radius: 9px; font-size: .82rem;
-              color: var(--tw-ink-2); background: var(--tw-card-2); border: 1px solid var(--tw-line-2)}
-    .tw-pill b {color: var(--tw-ink); font-weight: 600}
-    .tw-dot {width: 8px; height: 8px; border-radius: 50%; background: #0aac23; box-shadow: 0 0 0 3px rgba(10,172,35,.18)}
-    .tw-sub {color: var(--tw-ink-2); font-size: .9rem; margin: .8rem .2rem .2rem; line-height: 1.5}
+    .tw-top {display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+             padding-bottom: 1rem; margin-bottom: .6rem; border-bottom: 1px solid var(--tw-line)}
+    .tw-brand {display: flex; align-items: center; gap: .55rem; font-size: 1.3rem; font-weight: 700; color: var(--tw-ink); letter-spacing: -.01em}
+    .tw-sub {color: var(--tw-ink-2); font-size: .9rem; margin: .35rem 0 0; line-height: 1.5; max-width: 760px}
+    .tw-meta {color: var(--tw-ink-3); font-size: .8rem; line-height: 1.5; text-align: right}
+    .tw-meta b {color: var(--tw-ink-2); font-weight: 500}
+    .tw-dot {display: inline-block; width: 7px; height: 7px; margin-right: .4rem; border-radius: 50%; background: #0aac23; vertical-align: 1px}
 
     /* Pestañas */
-    .stTabs [data-baseweb="tab-list"] {gap: .25rem; border-bottom: 1px solid var(--tw-line); margin-top: .4rem}
-    .stTabs [data-baseweb="tab"] {height: 44px; padding: 0 .85rem; color: var(--tw-ink-2); background: transparent; border-radius: 8px 8px 0 0}
+    .stTabs [data-baseweb="tab-list"] {gap: 1.4rem; border-bottom: 1px solid var(--tw-line)}
+    .stTabs [data-baseweb="tab"] {height: 42px; padding: 0; color: var(--tw-ink-3); background: transparent}
     .stTabs [data-baseweb="tab"] p {font-size: .9rem; font-weight: 500}
-    .stTabs [data-baseweb="tab"]:hover {color: var(--tw-ink); background: rgba(255,255,255,.03)}
-    .stTabs [aria-selected="true"] {color: var(--tw-accent) !important}
+    .stTabs [data-baseweb="tab"]:hover {color: var(--tw-ink)}
+    .stTabs [aria-selected="true"] {color: var(--tw-ink) !important}
     .stTabs [data-baseweb="tab-highlight"] {background: var(--tw-accent); height: 2px}
     .stTabs [data-baseweb="tab-border"] {display: none}
-    .stTabs [data-baseweb="tab-panel"] {padding-top: 1.2rem}
+    .stTabs [data-baseweb="tab-panel"] {padding-top: 1.4rem}
 
-    /* Tarjetas KPI */
-    .tw-kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .9rem; margin: .2rem 0 1rem}
-    .tw-kpi {display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; background: var(--tw-card);
-             border: 1px solid var(--tw-line); border-radius: 14px; transition: border-color .15s, transform .15s}
-    .tw-kpi:hover {border-color: var(--tw-line-2); transform: translateY(-1px)}
-    .tw-ico {flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px}
-    .tw-kpi-label {color: var(--tw-ink-2); font-size: .8rem; margin-bottom: .15rem; line-height: 1.25}
-    .tw-kpi-value {color: var(--tw-ink); font-size: 1.65rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums}
+    /* Cifras clave: franja con separadores, sin tarjetas */
+    .tw-kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: .2rem 0 1.2rem;
+              border-top: 1px solid var(--tw-line); border-bottom: 1px solid var(--tw-line)}
+    .tw-kpi {padding: .9rem 1.1rem; border-left: 1px solid var(--tw-line)}
+    .tw-kpi:first-child {border-left: none; padding-left: .2rem}
+    .tw-kpi-label {color: var(--tw-ink-2); font-size: .8rem; line-height: 1.3; margin-bottom: .3rem}
+    .tw-kpi-dot {display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; vertical-align: 0}
+    .tw-kpi-value {color: var(--tw-ink); font-size: 1.6rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums}
 
     /* Introducción de cada pestaña */
-    .tw-intro {padding: .85rem 1.1rem; margin-bottom: 1rem; border-left: 3px solid var(--tw-accent); border-radius: 0 10px 10px 0;
-               background: linear-gradient(90deg, rgba(51,140,237,.09), rgba(51,140,237,0) 85%); color: var(--tw-ink-2); font-size: .92rem; line-height: 1.55}
+    .tw-intro {margin-bottom: 1rem; color: var(--tw-ink-2); font-size: .92rem; line-height: 1.55}
     .tw-intro b {color: var(--tw-ink); font-weight: 600}
 
     /* Tarjetas de gráficas y tablas */
     /* el contenedor con borde más interno que tiene una gráfica: la tarjeta */
     [data-testid="stVerticalBlockBorderWrapper"]:has([data-testid="stVegaLiteChart"]):not(:has([data-testid="stVerticalBlockBorderWrapper"])) {
-        background: var(--tw-card); border: 1px solid var(--tw-line) !important; border-radius: 14px; padding: .6rem .7rem;
-        box-shadow: 0 1px 0 rgba(255,255,255,.02) inset, 0 8px 24px -12px rgba(0,0,0,.5)}
-    [data-testid="stDataFrame"] {border: 1px solid var(--tw-line); border-radius: 12px; overflow: hidden}
+        background: var(--tw-card); border: 1px solid var(--tw-line) !important; border-radius: 10px; padding: .6rem .7rem}
+    [data-testid="stDataFrame"] {border: 1px solid var(--tw-line); border-radius: 10px; overflow: hidden}
     [data-testid="stVegaLiteChart"] {background: var(--tw-card)}
 
     /* Títulos, avisos y controles */
     h3 {color: var(--tw-ink) !important; font-size: 1.05rem !important; font-weight: 600 !important; margin-top: 1.4rem !important}
     [data-testid="stCaptionContainer"] {color: var(--tw-ink-2)}
-    [data-testid="stAlert"] {border-radius: 12px}
-    [data-baseweb="select"] > div {background: var(--tw-card); border-color: var(--tw-line-2); border-radius: 10px}
+    [data-testid="stAlert"] {border-radius: 10px}
+    [data-baseweb="select"] > div {background: var(--tw-card); border-color: var(--tw-line-2); border-radius: 8px}
     [data-testid="stWidgetLabel"] p {color: var(--tw-ink-2); font-size: .85rem}
-    [data-testid="stJson"] {background: var(--tw-card); border: 1px solid var(--tw-line); border-radius: 12px; padding: .5rem}
+    [data-testid="stJson"] {background: var(--tw-card); border: 1px solid var(--tw-line); border-radius: 10px; padding: .5rem}
     .tw-step {display: flex; flex-direction: column; gap: .3rem; margin-bottom: .5rem}
-    .tw-step-n {display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: .75rem; font-weight: 700;
-                color: var(--tw-accent); background: rgba(51,140,237,.14); border: 1px solid rgba(51,140,237,.35)}
+    .tw-step-n {display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: .72rem; font-weight: 600;
+                color: var(--tw-ink-2); border: 1px solid var(--tw-line-2)}
     .tw-step-name {display: block; color: var(--tw-ink); font-weight: 600}
     .tw-step-name::first-letter {text-transform: uppercase}
     .tw-step-loc {color: var(--tw-ink-3); font: .76rem ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all}
@@ -102,32 +95,22 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Íconos (trazos de 24 × 24) y el color de cada tarjeta
-ICONS = {
-    "database": "M4 6c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2zm0 0v12c0 1.1 3.6 2 8 2s8-.9 8-2V6M4 12c0 1.1 3.6 2 8 2s8-.9 8-2",
-    "check": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
-    "users": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-    "book": "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zm0 0A2.5 2.5 0 0 0 6.5 22H20v-5",
-    "bell": "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
-    "pulse": "M22 12h-4l-3 9L9 3l-3 9H2",
-    "news": "M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2M18 14h-8M15 18h-5M10 6h8v4h-8z",
-    "search": "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35M7 11h2l1.5-3 2 6 1.5-3h2",
-}
+# Lupa del logo (trazo de 24 × 24)
+LOGO = "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35M7 11h2l1.5-3 2 6 1.5-3h2"
 
 
-def icon(name, color, size=20):
+def logo(color, size=22):
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-            f'stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>')
+            f'stroke-linecap="round" stroke-linejoin="round"><path d="{LOGO}"/></svg>')
 
 
 def kpis(items):
-    """Fila de tarjetas: (etiqueta, valor, ícono, color de identidad)."""
-    cards = "".join(
-        f'<div class="tw-kpi"><div class="tw-ico" style="background:{c}22;border:1px solid {c}44">{icon(i, c)}</div>'
-        f'<div style="min-width:0"><div class="tw-kpi-label" title="{label}">{label}</div><div class="tw-kpi-value">{value}</div></div></div>'
-        for label, value, i, c in items
-    )
-    st.markdown(f'<div class="tw-kpis">{cards}</div>', unsafe_allow_html=True)
+    """Franja de cifras: (etiqueta, valor) o (etiqueta, valor, color) si el color identifica algo en la gráfica."""
+    cells = []
+    for label, value, *color in items:
+        dot = f'<span class="tw-kpi-dot" style="background:{color[0]}"></span>' if color else ""
+        cells.append(f'<div class="tw-kpi"><div class="tw-kpi-label" title="{label}">{dot}{label}</div><div class="tw-kpi-value">{value}</div></div>')
+    st.markdown(f'<div class="tw-kpis">{"".join(cells)}</div>', unsafe_allow_html=True)
 
 
 def intro(text):
@@ -200,22 +183,20 @@ try:
     if ts is not None:
         t = pd.Timestamp(ts).tz_convert("America/Mexico_City")
         mes = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][t.month - 1]
-        analysis_at = (f'<span class="tw-pill"><span class="tw-dot"></span>Último análisis: <b>{t.day} {mes} {t.year}, {t:%H:%M}</b>'
-                       f' (hora del centro de México) · ventana de 7 días</span>')
+        analysis_at = (f'<div class="tw-meta"><span class="tw-dot"></span>Último análisis: <b>{t.day} {mes} {t.year}, {t:%H:%M}</b>'
+                       f'<br>hora del centro de México · ventana de 7 días</div>')
 except Exception:  # noqa: BLE001
     pass
 st.markdown(
-    f'<div class="tw-top"><div class="tw-brand"><span class="tw-logo">{icon("search", "#338ced", 22)}</span>TruthWatch</div>{analysis_at}</div>'
+    f'<div class="tw-top"><div><div class="tw-brand">{logo("#338ced")}TruthWatch</div>'
     '<p class="tw-sub">Observación de actividad informativa en Bluesky, Mastodon, Wikipedia y GDELT para detectar patrones que merezcan '
-    'revisión humana. Las cuentas y los editores aparecen con seudónimo.</p>',
+    f'revisión humana. Las cuentas y los editores aparecen con seudónimo.</p></div>{analysis_at}</div>',
     unsafe_allow_html=True,
 )
 if SAMPLE:
     st.error("Datos sintéticos de prueba: TW_SAMPLE=1. Nada de lo que se ve aquí es real.", icon=":material/science:")
 
-tabs = st.tabs([":material/dashboard: Resumen", ":material/notifications: Alertas", ":material/trending_up: Narrativas",
-                ":material/group: Coordinación", ":material/menu_book: Wikipedia", ":material/compare_arrows: Entre plataformas",
-                ":material/newspaper: Noticias", ":material/hub: Grafo", ":material/timeline: Trazabilidad"])
+tabs = st.tabs(["Resumen", "Alertas", "Narrativas", "Coordinación", "Wikipedia", "Entre plataformas", "Noticias", "Grafo", "Trazabilidad"])
 
 # ------------------------------------------------------------------ Resumen
 
@@ -224,12 +205,11 @@ with tabs[0]:
         al = cached(data.insight, "alerts")
         cl = cached(data.insight, "insight_clusters")
         wars = cached(data.insight, "insight_edit_wars")
-        S = charts.SERIES
-        kpis([("Eventos crudos procesados", f"{int(q.raw.sum()):,}", "database", S[0]),
-              ("Documentos limpios", f"{int(q.curated.sum()):,}", "check", S[2]),
-              ("Grupos coordinados", f"{len(cl):,}", "users", S[6]),
-              ("Artículos en disputa", f"{len(wars):,}", "book", S[1]),
-              ("Alertas para revisión", f"{len(al):,}", "bell", S[7])])
+        kpis([("Eventos crudos procesados", f"{int(q.raw.sum()):,}"),
+              ("Documentos limpios", f"{int(q.curated.sum()):,}"),
+              ("Grupos coordinados", f"{len(cl):,}"),
+              ("Artículos en disputa", f"{len(wars):,}"),
+              ("Alertas para revisión", f"{len(al):,}")])
         chart(charts.quality_bars(q))
         tw = cached(data.volumes)
         spikes = cached(data.insight, "insight_spikes")
@@ -259,11 +239,11 @@ with tabs[1]:
               {"Día": st.column_config.DateColumn(format="DD MMM")})
         topic = st.selectbox("Ver la evidencia de un tema", al.topic.unique())
         a = al[al.topic == topic].iloc[0]
-        S, K = charts.SERIES, charts.KIND_COLORS
-        kpis([("Pico (z)", f"{a.get('peak_z', 0):.1f}", "pulse", K["pico"]),
-              ("Coordinación", f"{a.get('s_coord', 0):.0%}", "users", K["coordinacion"]),
-              ("Wikipedia", f"{a.get('s_wiki', 0):.0%}", "book", K["wikipedia"]),
-              ("Sin noticias", "Sí" if a.get("s_organic", 0) else "No", "news", K["pico_sin_noticias"])])
+        K = charts.KIND_COLORS
+        kpis([("Pico (z)", f"{a.get('peak_z', 0):.1f}", K["pico"]),
+              ("Coordinación", f"{a.get('s_coord', 0):.0%}", K["coordinacion"]),
+              ("Wikipedia", f"{a.get('s_wiki', 0):.0%}", K["wikipedia"]),
+              ("Sin noticias", "Sí" if a.get("s_organic", 0) else "No", K["pico_sin_noticias"])])
         section(lambda: cached(data.topic_series, topic), lambda s: chart(charts.topic_timeline(s, topic)), f"la serie de {topic}")
 
     section(lambda: cached(data.alerts), render_alerts, "alertas")

@@ -935,7 +935,7 @@ flowchart LR
     R -->|curate.py| C -->|transform.py| T -->|transform.py| M -->|analysis.py| S -->|analysis.py| A
 ```
 
-La pestaña *Trazabilidad* del dashboard muestra la cadena documento por documento, y [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md) guarda una copia. En la etapa cruda, el identificador de la cuenta se cambia por el mismo seudónimo que usa `curated`, y los comentarios y los nombres de usuario se omiten. La copia del repositorio tampoco incluye el texto de los posts.
+La pestaña *Datos y trazabilidad* del dashboard muestra la cadena documento por documento, y [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md) guarda una copia. En la etapa cruda, el identificador de la cuenta se cambia por el mismo seudónimo que usa `curated`, y los comentarios y los nombres de usuario se omiten. La copia del repositorio tampoco incluye el texto de los posts.
 
 ### Ciclo de vida del dato
 
@@ -955,7 +955,7 @@ Cada etapa resume la anterior. Millones de eventos crudos se reducen a unas cuan
 
 | Pestaña | Contenido |
 | --- | --- |
-| Resumen | Volumen por fuente, eventos descartados y el embudo del ciclo de vida |
+| Inicio | Para qué existe el tablero, cifras de la semana, las alertas principales, la serie del tema con la alerta más alta y cómo funciona el sistema |
 | Alertas | Temas para revisión humana con sus señales y la serie del tema |
 | Narrativas | Episodios de pico y la serie de cada tema contra su línea base |
 | Coordinación | Grupos de casi-duplicados, cuentas que reaparecen y comunidades del grafo (WCC) |
@@ -963,7 +963,7 @@ Cada etapa resume la anterior. Millones de eventos crudos se reducen a unas cuan
 | Entre plataformas | Patrón dominante por entidad y sus tres series superpuestas |
 | Noticias | Cambio del tono por país y medios con más cobertura |
 | Grafo | PageRank y comunidades de hashtags (Louvain) |
-| Trazabilidad | Las tres cadenas, documento por documento |
+| Datos y trazabilidad | Volumen por fuente, eventos descartados, el embudo del ciclo de vida y las tres cadenas, documento por documento |
 
 Las secciones son independientes: si una base no responde, esa sección lo avisa y las demás siguen funcionando. Las gráficas y sus librerías van incluidas en el contenedor, así que el tablero no necesita internet: basta con la red entre el navegador y el servidor.
 

@@ -11,6 +11,7 @@ import os
 import re
 from datetime import datetime
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -154,6 +155,8 @@ def section(load, render, what):
 
 
 def chart(c):
+    # Streamlit usa autosize "fit": la altura incluiría título, leyenda y ejes y aplastaría las barras
+    c = c.properties(autosize=alt.AutoSizeParams(type="fit-x", contains="padding"))
     with st.container(border=True):
         st.altair_chart(c, use_container_width=True, theme=None)
 

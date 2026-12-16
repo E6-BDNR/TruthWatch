@@ -428,7 +428,7 @@ flowchart LR
 ├── .env.example            # variables y contraseñas (copiar a .env)
 ├── mongo/                  # inicialización del clúster, colecciones y usuarios
 ├── cassandra/              # superusuario, keyspace, tablas y roles
-├── spark/                  # configuración de Spark y conectores
+├── spark/                  # imagen de Spark (la oficial con numpy), configuración y conectores
 ├── ingestion/              # consumidores de las 4 fuentes y sink a MongoDB
 ├── processing/             # jobs de Spark: curate, transform, graph y sus pruebas
 ├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
@@ -819,7 +819,7 @@ docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authentication
 | [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
 | [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
 
-Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos:
+Las dos suites pasan en Spark 3.5.7 local (14 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
 
 ```bash
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py

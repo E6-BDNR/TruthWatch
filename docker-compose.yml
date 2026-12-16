@@ -59,7 +59,9 @@ x-ingest: &ingest
 
 # Spark standalone: el driver corre en el master con spark-submit
 x-spark: &spark
-  image: apache/spark:3.5.7-scala2.12-java17-python3-ubuntu
+  # apache/spark:3.5.7 con numpy (spark/Dockerfile)
+  build: ./spark
+  image: truthwatch-spark
   restart: unless-stopped
   # Cada contenedor recibe solo las contraseñas que usa
   environment:

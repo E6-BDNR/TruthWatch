@@ -237,14 +237,18 @@ FLOW = [("Captura", "Bluesky, Mastodon, Wikipedia y GDELT llegan de forma contin
         ("Revisión", "Este tablero reúne la evidencia para que una persona decida.")]
 
 with tabs[0]:
-    st.markdown(
-        '<div class="tw-q">¿Hay señales de manipulación informativa esta semana?</div>'
-        '<p class="tw-lead">TruthWatch observa la conversación pública en Bluesky y Mastodon, las ediciones de Wikipedia y la cobertura '
-        'de noticias de GDELT. Sobre cada tema combina cuatro señales: picos de actividad, grupos de publicaciones casi idénticas, '
-        'disputas en Wikipedia y ausencia de noticias que expliquen el pico. Los temas con más evidencia pasan a revisión humana.</p>'
-        '<p class="tw-lead tw-lead-2">Una alerta no acusa a nadie: resume evidencia sobre un tema. Las cuentas y los editores aparecen con seudónimo.</p>',
-        unsafe_allow_html=True,
-    )
+    board, intro_text = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+    with board:
+        section(lambda: cached(data.alerts), lambda al: chart(charts.evidence_board(al)), "el tablero de evidencias")
+    with intro_text:
+        st.markdown(
+            '<div class="tw-q">¿Hay señales de manipulación informativa esta semana?</div>'
+            '<p class="tw-lead">TruthWatch observa la conversación pública en Bluesky y Mastodon, las ediciones de Wikipedia y la cobertura '
+            'de noticias de GDELT. Sobre cada tema combina cuatro señales: picos de actividad, grupos de publicaciones casi idénticas, '
+            'disputas en Wikipedia y ausencia de noticias que expliquen el pico. Los temas con más evidencia pasan a revisión humana.</p>'
+            '<p class="tw-lead tw-lead-2">Una alerta no acusa a nadie: resume evidencia sobre un tema. Las cuentas y los editores aparecen con seudónimo.</p>',
+            unsafe_allow_html=True,
+        )
 
     def render_home(res):
         al_detail, al, cl, wars, spikes = res

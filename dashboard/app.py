@@ -6,6 +6,7 @@ Lee solo resultados (curated, Cassandra y Neo4j) con usuarios de solo lectura. C
 independiente: si una base no responde, esa sección lo dice y las demás siguen funcionando.
 Con TW_SAMPLE=1 usa datos sintéticos (para probar la interfaz sin el clúster) y lo avisa arriba.
 """
+import html
 import json
 import os
 from datetime import datetime
@@ -36,7 +37,7 @@ st.markdown(
     [data-testid="stAppViewContainer"] {background: var(--tw-bg)}
     [data-testid="stHeader"] {background: transparent; height: 0}
     [data-testid="stToolbar"], [data-testid="stDecoration"] {display: none}
-    .block-container {padding: 1.8rem 2.2rem 3rem; max-width: 1240px}
+    .block-container {padding: 1.8rem 2.2rem 3rem; max-width: 1400px}
 
     /* Encabezado */
     .tw-top {display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
@@ -70,7 +71,7 @@ st.markdown(
     .tw-lead {color: var(--tw-ink-2); font-size: 1rem; line-height: 1.65; max-width: 760px; margin: 0 0 .5rem}
     .tw-lead-2 {color: var(--tw-ink-3); font-size: .9rem; margin-bottom: 1.2rem}
     .tw-h {color: var(--tw-ink); font-size: 1.05rem; font-weight: 600; margin: 1.8rem 0 .8rem}
-    .tw-flow {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem}
+    .tw-flow {display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1rem}
     .tw-flow-step {padding-top: .7rem; border-top: 2px solid var(--tw-line-2)}
     .tw-flow-step:last-child {border-top-color: var(--tw-accent)}
     .tw-flow-n {display: block; color: var(--tw-ink-3); font-size: .75rem; font-variant-numeric: tabular-nums; margin-bottom: .2rem}
@@ -94,6 +95,8 @@ st.markdown(
         background: var(--tw-card); border: 1px solid var(--tw-line) !important; border-radius: 10px; padding: .6rem .7rem}
     [data-testid="stDataFrame"] {border: 1px solid var(--tw-line); border-radius: 10px; overflow: hidden}
     [data-testid="stVegaLiteChart"] {background: var(--tw-card)}
+    .tw-ct {color: var(--tw-ink); font-size: .98rem; font-weight: 600; line-height: 1.3; padding: .15rem .35rem 0}
+    .tw-cs {color: var(--tw-ink-2); font-size: .84rem; line-height: 1.4; padding: .1rem .35rem 0}
 
     /* Títulos, avisos y controles */
     h3 {color: var(--tw-ink) !important; font-size: 1.05rem !important; font-weight: 600 !important; margin-top: 1.4rem !important}
@@ -108,6 +111,22 @@ st.markdown(
     .tw-step-name {display: block; color: var(--tw-ink); font-weight: 600}
     .tw-step-name::first-letter {text-transform: uppercase}
     .tw-step-loc {color: var(--tw-ink-3); font: .76rem ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all}
+
+    /* Pantallas medianas: las filas de columnas pasan a una segunda línea antes de apretarse */
+    @media (max-width: 900px) {
+        [data-testid="stHorizontalBlock"] {flex-wrap: wrap}
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {min-width: 220px}
+        .tw-meta {text-align: left}
+    }
+    /* Celular */
+    @media (max-width: 640px) {
+        .block-container {padding: 1.1rem .9rem 2rem}
+        .tw-q {font-size: 1.12rem}
+        .tw-kpis {grid-template-columns: repeat(2, 1fr)}
+        .tw-kpi, .tw-kpi:first-child {border-left: none; padding-left: .2rem}
+        .tw-kpi:nth-child(n+3) {border-top: 1px solid var(--tw-line)}
+        .tw-kpi-value {font-size: 1.35rem}
+    }
     </style>""",
     unsafe_allow_html=True,
 )
@@ -157,11 +176,21 @@ def section(load, render, what):
 
 
 def chart(c):
+    # El título va como texto de la página, no dentro de la gráfica: así se acomoda en varias líneas en
+    # pantallas angostas en lugar de quitarle ancho al área de datos (Vega lo descuenta del ancho disponible)
+    title, subtitle = c.title, None
+    if isinstance(title, alt.TitleParams):
+        title, subtitle = title.text, title.subtitle
+    c = c.copy()
+    c.title = alt.Undefined
     # Streamlit usa autosize "fit": la altura incluiría título, leyenda y ejes y aplastaría las barras
     # el margen derecho deja espacio a la etiqueta de valor de la barra más larga
     c = c.properties(autosize=alt.AutoSizeParams(type="fit-x", contains="padding"),
                      padding={"left": 5, "top": 5, "bottom": 5, "right": 60})
     with st.container(border=True):
+        if isinstance(title, str):
+            sub = f'<div class="tw-cs">{html.escape(subtitle)}</div>' if isinstance(subtitle, str) else ""
+            st.markdown(f'<div class="tw-ct">{html.escape(title)}</div>{sub}', unsafe_allow_html=True)
         st.altair_chart(c, use_container_width=True, theme=None)
 
 

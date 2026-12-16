@@ -293,7 +293,7 @@ EVIDENCE_PINS = {"pico": ("s_peak", (0.05, 0.86)), "coordinacion": ("s_coord", (
                  "wikipedia": ("s_wiki", (0.05, 0.14)), "pico_sin_noticias": ("s_organic", (0.95, 0.14))}
 
 
-def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, width=440, height=320):
+def evidence_board(alerts: pd.DataFrame, top=8, card_w=104, card_h=26, width=340, height=340):
     """Tablero de detective: cada tema es una nota unida con hilo a las señales que lo pusieron en revisión.
 
     Solo dibuja campos de la alerta (puntuación y fuerza de cada señal, de 0 a 1). Cada nota se acerca a sus

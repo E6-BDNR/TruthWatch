@@ -13,6 +13,7 @@ os.environ.setdefault("TW_SALT", "sal-de-prueba")
 from pyspark.sql import SparkSession, functions as F  # noqa: E402
 
 from clean import BLUESKY, GDELT, GDELT_COLUMNS, MASTODON, WIKIMEDIA, bluesky_gone_accounts, clean_bluesky, clean_gdelt, clean_mastodon, clean_wikimedia  # noqa: E402
+from common import sfw  # noqa: E402
 from enrich import Static, enrich_edits, enrich_news, enrich_posts  # noqa: E402
 from graph import edited_by, human_edits  # noqa: E402
 from transform import article_hours, clusters, components, topic_windows, zscores  # noqa: E402
@@ -104,6 +105,19 @@ class Processing(unittest.TestCase):
         self.assertIn("Q212", out["p2"]["entities"])
         self.assertEqual(out["p3"]["entities"], [])
         self.assertEqual(out["p1"]["lang_name"], "English")
+
+    def test_sfw_filter(self):
+        # Hashtags y etiquetas como quedan en curated.posts (los hashtags ya pasaron por key())
+        posts = self.df([
+            ("ok", ["ukraine"], []),
+            ("label", ["ukraine"], ["porn"]),
+            ("tag", ["nsfw", "ukraine"], None),
+            ("tag_ja", ["エロ動画"], []),
+            ("gore", ["ukraine"], ["graphic-media"]),   # violencia: no se filtra
+            ("masto", ["uspol"], ["sensitive"]),        # aviso de contenido de Mastodon: no se filtra
+            ("sin_tags", None, None),
+        ], "_id string, hashtags array<string>, labels array<string>")
+        self.assertEqual({r["_id"] for r in sfw(self.spark, posts).collect()}, {"ok", "gore", "masto", "sin_tags"})
 
     # ---------------------------------------------------------------- Mastodon
 

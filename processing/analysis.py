@@ -22,7 +22,7 @@ from datetime import datetime, time, timedelta
 
 from pyspark.sql import DataFrame, Window, functions as F, types as T
 
-from common import UTC, key, mongo_uri, now, pseudonym, read_mongo, read_window, spark_session, static, write_cassandra
+from common import UTC, key, mongo_uri, now, pseudonym, read_mongo, read_window, sfw, spark_session, static, write_cassandra
 from transform import TOPIC_WINDOWS, zscores
 
 HORIZON = timedelta(days=7)
@@ -380,7 +380,7 @@ def lineage(spark, alerts_df, tw, z):
     cond = (
         F.array_contains("hashtags", alert["topic"][1:]) if alert["topic"].startswith("#") else F.array_contains("entities", alert["qid"] or "")
     )
-    posts = read_window(spark, "curated", "posts", "ts", window["window_start"], window["window_start"] + timedelta(minutes=15))
+    posts = sfw(spark, read_window(spark, "curated", "posts", "ts", window["window_start"], window["window_start"] + timedelta(minutes=15)))
     post = posts.where(cond & (F.col("source") == window["source"]) & ~F.col("deleted")).orderBy("ts").limit(1)
     rows = post.collect()
     if not rows:

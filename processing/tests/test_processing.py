@@ -116,8 +116,11 @@ class Processing(unittest.TestCase):
             ("gore", ["ukraine"], ["graphic-media"]),   # violencia: no se filtra
             ("masto", ["uspol"], ["sensitive"]),        # aviso de contenido de Mastodon: no se filtra
             ("sin_tags", None, None),
+            # Spam tailandés: el fragmento "นัดเย็ด" con otra ciudad, ya sin marcas de vocal como lo deja key()
+            ("thai", ["นดเยดภเกต"], []),
+            ("thai_ok", ["เชยงใหม"], []),                # "Chiang Mai" solo: no se filtra
         ], "_id string, hashtags array<string>, labels array<string>")
-        self.assertEqual({r["_id"] for r in sfw(self.spark, posts).collect()}, {"ok", "gore", "masto", "sin_tags"})
+        self.assertEqual({r["_id"] for r in sfw(self.spark, posts).collect()}, {"ok", "gore", "masto", "sin_tags", "thai_ok"})
 
     # ---------------------------------------------------------------- Mastodon
 

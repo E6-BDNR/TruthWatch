@@ -7,6 +7,8 @@ necesitan este módulo: solo el driver lo importa.
 import csv
 import os
 from datetime import datetime, timedelta, timezone
+from functools import reduce
+from operator import or_
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -200,15 +202,20 @@ def static(spark, name):
 # graphic-media (violencia) no se filtra: ahí cae material de guerra, relevante para la desinformación.
 # La marca "sensitive" de Mastodon tampoco: se usa mucho como aviso en posts de política.
 NSFW_LABELS = ("porn", "sexual", "nudity")
-nsfw_tags = []
+nsfw_tags = {}  # "exacto": hashtags completos; "contiene": fragmentos (el spam cambia la ciudad en cada hashtag)
 
 
 def sfw(spark, posts: DataFrame) -> DataFrame:
     """Quita los posts sexuales del análisis. Siguen guardados en raw y curated."""
     if not nsfw_tags:
-        nsfw_tags.extend(r[0] for r in static(spark, "nsfw_tags.csv").select(key(F.col("tag"))).distinct().collect())
+        for tag, match in static(spark, "nsfw_tags.csv").select(key(F.col("tag")), "match").distinct().collect():
+            nsfw_tags.setdefault(match, []).append(tag)
     empty = F.array().cast("array<string>")
     labels = F.coalesce(F.col("labels"), empty) if "labels" in posts.columns else empty
+    hashtags = F.coalesce(F.col("hashtags"), empty)
+    contains = nsfw_tags.get("contiene", [])
     bad = (F.arrays_overlap(labels, F.array(*map(F.lit, NSFW_LABELS)))
-           | F.arrays_overlap(F.coalesce(F.col("hashtags"), empty), F.array(*map(F.lit, nsfw_tags))))
+           | F.arrays_overlap(hashtags, F.array(*map(F.lit, nsfw_tags.get("exacto", [])))))
+    if contains:
+        bad = bad | F.exists(hashtags, lambda h: reduce(or_, [h.contains(c) for c in contains]))
     return posts.where(~F.coalesce(bad, F.lit(False)))

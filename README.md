@@ -357,6 +357,12 @@ El archivo es un CSV de 61 columnas sin encabezado; el consumidor les asigna nom
 - Mastodon solo avisa de los borrados por streaming con una cuenta en cada instancia, y la consulta pública no los incluye. Como mitigación, los datos crudos de todas las fuentes **se eliminan automáticamente a los 7 días** (índice TTL en MongoDB), así que nada se conserva de forma indefinida.
 - GDELT no contiene datos de personas usuarias: solo actores públicos mencionados en noticias y la URL del medio.
 
+**Contenido sexual**
+
+- Bluesky y Mastodon traen mucho spam porno, a menudo en grupos de cuentas que publican lo mismo. Técnicamente es coordinación, pero no es el objeto de TruthWatch y tapaba los temas relevantes en las alertas y en el dashboard.
+- La capa analítica descarta los posts que su autor etiquetó en Bluesky como `porn`, `sexual` o `nudity`, y los que usan un hashtag de [`nsfw_tags.csv`](data/static/nsfw_tags.csv), una lista corta de hashtags inequívocos tomada de los datos. Los posts siguen en `raw` y `curated`: solo dejan de contar en temas, grupos, grafo y alertas. En una muestra real se descartó el 1.2% de los posts.
+- No se filtran `graphic-media` (violencia, donde cae material de guerra) ni la marca `sensitive` de Mastodon, que se usa mucho como aviso en posts de política. Tampoco hashtags ambiguos como `gay`, `sex` o `art`, para no borrar conversación legítima. Un post explícito sin etiqueta ni hashtag de la lista se cuela: las etiquetas del servicio de moderación de Bluesky no vienen en Jetstream.
+
 **Sesgos**
 
 - **Representatividad:** los usuarios de Bluesky no representan a la población general, en su mayoría los usuarios son de habla inglesa.
@@ -746,6 +752,7 @@ Los datasets estáticos viven en [`data/static/`](data/static) y se generan una 
 | `countries.csv` | Wikidata | 209 | Códigos FIPS (los que usa GDELT), ISO 3166, nombre en español y continente. |
 | `cameo_events.csv`, `cameo_countries.csv`, `cameo_types.csv` | Codebook de GDELT | 310 / 261 / 39 | Descripción del tipo de evento (`190` → *Use conventional military force*), país y tipo de cada actor (`MIL` → *Military*). |
 | `fips_countries.csv` | GDELT | 274 | Nombres de territorios FIPS que no están en Wikidata. |
+| `nsfw_tags.csv` | Escrita a mano a partir de los datos (no la genera `build_static.py`) | 36 | Hashtags sexuales inequívocos que la capa analítica descarta (ver [Consideraciones éticas](#consideraciones-éticas)). |
 
 | Destino | Campos agregados |
 | --- | --- |
@@ -820,10 +827,10 @@ docker exec tw-mongo-router mongosh -u analyst -p <contraseña> --authentication
 
 | Archivo | Qué comprueba |
 | --- | --- |
-| [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 9 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas, tipos y coordenadas de GDELT, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
+| [`processing/tests/test_processing.py`](processing/tests/test_processing.py) | 11 pruebas de las funciones de limpieza, enriquecimiento y transformación con eventos de ejemplo: versiones y borrados de Bluesky, fechas inconsistentes, duplicados de Mastodon entre instancias, reversiones y ediciones anónimas o sin usuario, tipos y coordenadas de GDELT, filtro de contenido sexual, entidades por hashtag y por texto (y que un nombre ambiguo no cuente), z-score con línea base plana y pico, componentes conexas y grupos de casi-duplicados. |
 | [`processing/tests/test_pipeline.py`](processing/tests/test_pipeline.py) | Los tres jobs de punta a punta con las bases cambiadas por un almacén en memoria: estado incremental, que el post borrado no cuente, métricas, artículos, grupos y aristas del grafo. |
 
-Las dos suites pasan en Spark 3.5.7 local (17 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
+Las dos suites pasan en Spark 3.5.7 local (19 pruebas). Corren sin bases de datos, con la imagen de [`spark/Dockerfile`](spark/Dockerfile): la oficial no trae `numpy`, y sin él `pyspark.ml` (n-gramas y MinHash) no importa:
 
 ```bash
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_processing.py

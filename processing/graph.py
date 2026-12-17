@@ -20,7 +20,7 @@ from datetime import timedelta
 
 from pyspark.sql import functions as F, types as T
 
-from common import default_start, get_state, key, read_window, set_state, spark_session, static, windows, write_neo4j
+from common import default_start, get_state, key, read_window, set_state, sfw, spark_session, static, windows, write_neo4j
 from transform import EDITS, NEWS, POSTS
 
 SCRIPT = ";".join(
@@ -47,7 +47,7 @@ def edited_by(human):
 
 
 def load(spark, start, end):
-    posts = read_window(spark, "curated", "posts", "received_at", start, end, POSTS).where("NOT deleted").cache()
+    posts = sfw(spark, read_window(spark, "curated", "posts", "received_at", start, end, POSTS).where("NOT deleted")).cache()
     edits = read_window(spark, "curated", "edits", "received_at", start, end, EDITS)
     news = read_window(spark, "curated", "news", "received_at", start, end, NEWS)
     entities = static(spark, "entities.csv")

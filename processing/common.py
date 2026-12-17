@@ -194,3 +194,21 @@ def static(spark, name):
         rows = list(csv.reader(f))
     schema = T.StructType([T.StructField(c, T.StringType()) for c in rows[0]])
     return spark.createDataFrame([[v or None for v in r] for r in rows[1:]], schema)
+
+
+# Contenido sexual: etiquetas que pone el autor en Bluesky y hashtags inequívocos (nsfw_tags.csv).
+# graphic-media (violencia) no se filtra: ahí cae material de guerra, relevante para la desinformación.
+# La marca "sensitive" de Mastodon tampoco: se usa mucho como aviso en posts de política.
+NSFW_LABELS = ("porn", "sexual", "nudity")
+nsfw_tags = []
+
+
+def sfw(spark, posts: DataFrame) -> DataFrame:
+    """Quita los posts sexuales del análisis. Siguen guardados en raw y curated."""
+    if not nsfw_tags:
+        nsfw_tags.extend(r[0] for r in static(spark, "nsfw_tags.csv").select(key(F.col("tag"))).distinct().collect())
+    empty = F.array().cast("array<string>")
+    labels = F.coalesce(F.col("labels"), empty) if "labels" in posts.columns else empty
+    bad = (F.arrays_overlap(labels, F.array(*map(F.lit, NSFW_LABELS)))
+           | F.arrays_overlap(F.coalesce(F.col("hashtags"), empty), F.array(*map(F.lit, nsfw_tags))))
+    return posts.where(~F.coalesce(bad, F.lit(False)))

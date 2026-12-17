@@ -21,7 +21,7 @@ from pyspark.ml import Pipeline
 from pyspark.ml.feature import HashingTF, MinHashLSH, NGram
 from pyspark.sql import DataFrame, Window, functions as F, types as T
 
-from common import UTC, default_start, fold, get_state, now, read_mongo, read_window, set_state, spark_session, static, write_cassandra, write_mongo
+from common import UTC, default_start, fold, get_state, now, read_mongo, read_window, set_state, sfw, spark_session, static, write_cassandra, write_mongo
 
 WINDOW = 15 * 60                       # segundos por ventana
 BASELINE = 24 * 3600 // WINDOW         # 96 ventanas de 15 min = 24 h
@@ -35,7 +35,7 @@ LATE = timedelta(hours=48)             # un evento atrasado solo recalcula hasta
 POSTS = T.StructType([T.StructField(n, t) for n, t in [
     ("_id", T.StringType()), ("source", T.StringType()), ("author", T.StringType()), ("ts", T.TimestampType()),
     ("text", T.StringType()), ("text_len", T.IntegerType()), ("deleted", T.BooleanType()), ("lang", T.StringType()),
-    ("hashtags", T.ArrayType(T.StringType())), ("entities", T.ArrayType(T.StringType())),
+    ("hashtags", T.ArrayType(T.StringType())), ("entities", T.ArrayType(T.StringType())), ("labels", T.ArrayType(T.StringType())),
 ]])
 EDITS = T.StructType([T.StructField(n, t) for n, t in [
     ("_id", T.StringType()), ("wiki", T.StringType()), ("lang", T.StringType()), ("title", T.StringType()),
@@ -245,7 +245,7 @@ def run(spark):
     for a in hours:
         b = min(a + STEP, end)
         t = time.time()
-        posts = read_window(spark, "curated", "posts", "ts", a, b, POSTS).cache()
+        posts = sfw(spark, read_window(spark, "curated", "posts", "ts", a, b, POSTS)).cache()
         edits = read_window(spark, "curated", "edits", "ts", a, b, EDITS).cache()
         news = read_window(spark, "curated", "news", "ts", a, b, NEWS)
 

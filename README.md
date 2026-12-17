@@ -360,7 +360,7 @@ El archivo es un CSV de 61 columnas sin encabezado; el consumidor les asigna nom
 **Contenido sexual**
 
 - Bluesky y Mastodon traen mucho spam porno, a menudo en grupos de cuentas que publican lo mismo. Técnicamente es coordinación, pero no es el objeto de TruthWatch y tapaba los temas relevantes en las alertas y en el dashboard.
-- La capa analítica descarta los posts que su autor etiquetó en Bluesky como `porn`, `sexual` o `nudity`, y los que usan un hashtag de [`nsfw_tags.csv`](data/static/nsfw_tags.csv), una lista corta de hashtags inequívocos tomada de los datos. Los posts siguen en `raw` y `curated`: solo dejan de contar en temas, grupos, grafo y alertas. En una muestra real se descartó el 1.2% de los posts.
+- La capa analítica descarta los posts que su autor etiquetó en Bluesky como `porn`, `sexual` o `nudity`, y los que usan un hashtag de [`nsfw_tags.csv`](data/static/nsfw_tags.csv), una lista corta de hashtags inequívocos tomada de los datos. La lista también tiene fragmentos (`match = contiene`) para el spam que cambia una parte del hashtag en cada post, como los anuncios en tailandés que agregan una ciudad distinta a la misma palabra. Los posts siguen en `raw` y `curated`: solo dejan de contar en temas, grupos, grafo y alertas. En una muestra real se descartó el 1.2% de los posts.
 - No se filtran `graphic-media` (violencia, donde cae material de guerra) ni la marca `sensitive` de Mastodon, que se usa mucho como aviso en posts de política. Tampoco hashtags ambiguos como `gay`, `sex` o `art`, para no borrar conversación legítima. Un post explícito sin etiqueta ni hashtag de la lista se cuela: las etiquetas del servicio de moderación de Bluesky no vienen en Jetstream.
 
 **Sesgos**
@@ -752,7 +752,7 @@ Los datasets estáticos viven en [`data/static/`](data/static) y se generan una 
 | `countries.csv` | Wikidata | 209 | Códigos FIPS (los que usa GDELT), ISO 3166, nombre en español y continente. |
 | `cameo_events.csv`, `cameo_countries.csv`, `cameo_types.csv` | Codebook de GDELT | 310 / 261 / 39 | Descripción del tipo de evento (`190` → *Use conventional military force*), país y tipo de cada actor (`MIL` → *Military*). |
 | `fips_countries.csv` | GDELT | 274 | Nombres de territorios FIPS que no están en Wikidata. |
-| `nsfw_tags.csv` | Escrita a mano a partir de los datos (no la genera `build_static.py`) | 36 | Hashtags sexuales inequívocos que la capa analítica descarta (ver [Consideraciones éticas](#consideraciones-éticas)). |
+| `nsfw_tags.csv` | Escrita a mano a partir de los datos (no la genera `build_static.py`) | 38 | Hashtags sexuales inequívocos y 2 fragmentos que la capa analítica descarta (ver [Consideraciones éticas](#consideraciones-éticas)). |
 
 | Destino | Campos agregados |
 | --- | --- |

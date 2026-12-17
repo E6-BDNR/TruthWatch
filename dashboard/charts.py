@@ -179,7 +179,7 @@ def edit_wars_bar(wars: pd.DataFrame, top=15):
     df["etiqueta"] = df.reverts.astype(int).astype(str) + " de " + df.edits.astype(int).astype(str) + " ediciones revertidas"
     return _hbar(
         df, "articulo", "score", title="Artículos de Wikipedia en disputa",
-        subtitle="Puntuación = reversiones × tasa de reversión × log₂(1 + editores-hora). Solo ediciones humanas.",
+        subtitle="Puntuación = reversiones × tasa de reversión × log2(1 + editores-hora). Solo ediciones humanas.",
         x_title="Puntuación de disputa", label="etiqueta",
         tooltip=[alt.Tooltip("articulo:N", title="Artículo"), alt.Tooltip("edits:Q", title="Ediciones"), alt.Tooltip("reverts:Q", title="Reversiones"),
                  alt.Tooltip("revert_rate:Q", title="Tasa de reversión", format=".0%"), alt.Tooltip("anon_rate:Q", title="Anónimas", format=".0%"),
@@ -205,7 +205,7 @@ def entity_overlay(hourly: pd.DataFrame, label: str):
     df = hourly.copy()
     df["hour"] = pd.to_datetime(df.hour)
     df["indice"] = df.groupby("grupo").events.transform(lambda s: 100 * s / s.max() if s.max() else 0)
-    return alt.Chart(df).mark_line().encode(
+    return alt.Chart(df).mark_line(point=True).encode(
         x=alt.X("hour:T", title=None, axis=alt.Axis(format="%-d %b %H:%M", labelAngle=0, tickCount=6)),
         y=alt.Y("indice:Q", title="Índice (100 = máximo de cada serie)"),
         color=alt.Color("grupo:N", scale=alt.Scale(domain=list(GROUP_COLORS), range=list(GROUP_COLORS.values())), title=None),

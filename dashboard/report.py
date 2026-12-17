@@ -197,15 +197,20 @@ Wikipedia reacciona después de las redes, y en el {share('Sin relación clara')
 
 def q5_news(r: Report):
     t = data.insight("insight_news_trend")
-    worst = t.sort_values("tone_slope").iloc[0]
-    r.add(f"""
+    if t.empty or "tone_slope" not in t:
+        # La pendiente pide al menos 3 días de datos por país: con menos, la sección lo dice en vez de fallar
+        r.add("#### 5. Tono de la cobertura por país\n\nLa tendencia del tono necesita al menos 3 días de datos por país; "
+              "en esta corrida todavía no hay suficientes.")
+    else:
+        worst = t.sort_values("tone_slope").iloc[0]
+        r.add(f"""
 #### 5. Tono de la cobertura por país
 
 Se midió la tendencia del tono en **{fmt(len(t))} países** con al menos 200 eventos y 3 días de datos. El mayor deterioro fue en
 **{worst.place_country}**: el tono promedio cambió {worst.tone_slope:+.2f} puntos por día (promedio de la semana {worst.tone:.2f};
 {100 * worst.material_conflict:.0f} % de los eventos fueron de conflicto material).
 """)
-    r.figure(charts.tone_slope_bar(t), "05_noticias", t, "Cambio del tono de la cobertura por país")
+        r.figure(charts.tone_slope_bar(t), "05_noticias", t, "Cambio del tono de la cobertura por país")
     media = data.media_coverage()
     if not media.empty:
         r.add("Medios que cubren más entidades (Neo4j):\n\n" + md_table(media.head(10), ["domain", "entities", "events", "tone"],
@@ -222,7 +227,7 @@ def q6_graph(r: Report):
 Sobre el grafo de co-ocurrencia de hashtags (aristas con 3 o más posts), PageRank ubica a **#{pr.iloc[0].hashtag}** como el hashtag que conecta más conversaciones.
 Louvain separa **{fmt(len(comm))} comunidades** de 3 o más hashtags, cada una una narrativa distinta.
 """)
-    r.figure(charts.ranking_bar(pr.assign(hashtag="#" + pr.hashtag), "hashtag", "score", "Hashtags más centrales", "PageRank ponderado por co-ocurrencias", "PageRank"),
+    r.figure(charts.ranking_bar(pr.assign(hashtag="#" + pr.hashtag), "hashtag", "score", "Hashtags más centrales", "PageRank ponderado por co-ocurrencias", "PageRank", fmt=",.1f"),
              "06_grafo", pr, "Hashtags más centrales")
     if not comm.empty:
         r.add(md_table(comm.head(8), ["community", "size", "sample"], {"community": "Comunidad", "size": "Hashtags", "sample": "Ejemplos"},
@@ -246,6 +251,14 @@ La combinación de señales produjo **{fmt(len(al))} alertas** en la semana: """
 
 
 TEXT_FIELDS = re.compile(r'"(text|content|title_text|spoiler_text)"\s*:\s*"(\\.|[^"\\])*"')
+DID = re.compile(r"did:(plc|web):[A-Za-z0-9._:%-]+")
+
+
+def no_accounts(text, where):
+    """Última barrera antes del repositorio: ningún identificador real de Bluesky sale publicado."""
+    if n := len(DID.findall(text)):
+        print(f"[report] AVISO: {n} identificador(es) de cuenta en {where}; reemplazados por [cuenta omitida]")
+    return DID.sub("[cuenta omitida]", text)
 
 
 def lineage_doc(r: Report):
@@ -278,7 +291,9 @@ def main():
         r.safe(what, lambda fn=fn: fn(r))
     if r.missing:
         r.add("> Sin datos suficientes en esta corrida para: " + ", ".join(r.missing) + ".")
-    block = f"{START}\n\n" + "\n".join(r.parts) + f"\n{END}"
+    for f in [*OUT.glob("*.csv"), *OUT.glob("*.md")]:
+        f.write_text(no_accounts(f.read_text(encoding="utf-8"), f.name), encoding="utf-8")
+    block = no_accounts(f"{START}\n\n" + "\n".join(r.parts) + f"\n{END}", "README")
     readme = REPO / "README.md"
     text = readme.read_text(encoding="utf-8")
     if START in text and END in text:

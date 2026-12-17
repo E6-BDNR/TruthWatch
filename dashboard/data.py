@@ -120,6 +120,7 @@ def alerts(days=7):
     if df.empty:
         return df
     df["day"] = pd.to_datetime(df.day.astype(str))
+    df["alert_id"] = df.alert_id.astype(str)  # UUID de Cassandra: las gráficas solo serializan texto
     ev = df.evidence.apply(json.loads).apply(pd.Series)
     return pd.concat([df.drop(columns="evidence"), ev], axis=1)
 

@@ -339,27 +339,26 @@ def by_id(spark, db, coll, _id):
 
 
 def as_doc(df, chain, stage, location):
-    """Una etapa de la cadena como JSON. En las etapas crudas los identificadores de personas
-    (DID, usuario o IP de Wikipedia, comentarios) se reemplazan por su seudónimo: el analista
-    nunca ve un identificador real, ni siquiera en la trazabilidad."""
-    doc = F.to_json(F.struct(*df.columns))
+    """Una etapa de la cadena como JSON. Los DID se reemplazan por su seudónimo en todas las etapas, y en
+    las crudas también el usuario o IP de Wikipedia y los comentarios: el analista nunca ve un
+    identificador real, ni siquiera en la trazabilidad."""
+    df = df.select(F.to_json(F.struct(*df.columns)).alias("_doc"))
+    # En todas las etapas: el autor (primer DID del documento) pasa a su seudónimo, igual que en curated,
+    # para poder reconocerlo entre etapas, y cualquier otra cuenta se omite. En curated el DID sigue
+    # en raw_id, que guarda el _id crudo del post.
+    df = df.withColumn("_did", F.regexp_extract("_doc", r"(did:(plc|web):[A-Za-z0-9._:%-]+)", 1))
+    df = df.withColumn("_p", pseudonym(F.col("_did")))
+    df = df.withColumn("_doc", F.when(F.col("_did") != "", F.expr("replace(_doc, _did, 'seudonimo:' || _p)")).otherwise(F.col("_doc")))
+    df = df.withColumn("_doc", F.regexp_replace("_doc", r"did:(plc|web):[A-Za-z0-9._:%-]+", "[otra cuenta]"))
     if stage.startswith("1-raw"):
-        df = df.select(doc.alias("_doc"))
-        # El autor (primer DID o usuario del documento) pasa a su seudónimo, igual que en curated,
-        # para poder reconocerlo en la etapa siguiente. Cualquier otra cuenta se omite.
-        df = df.withColumn("_did", F.regexp_extract("_doc", r"(did:(plc|web):[A-Za-z0-9._:%-]+)", 1))
-        df = df.withColumn("_user", F.regexp_extract("_doc", r'"user":"([^"]*)"', 1))
-        df = df.withColumn("_p", pseudonym(F.col("_did"))).withColumn("_u", pseudonym(F.col("_user")))
-        df = df.withColumn("_doc", F.when(F.col("_did") != "", F.expr("replace(_doc, _did, 'seudonimo:' || _p)")).otherwise(F.col("_doc")))
-        df = df.withColumn("_doc", F.regexp_replace("_doc", r"did:(plc|web):[A-Za-z0-9._:%-]+", "[otra cuenta]"))
+        df = df.withColumn("_user", F.regexp_extract("_doc", r'"user":"([^"]*)"', 1)).withColumn("_u", pseudonym(F.col("_user")))
         df = df.withColumn("_doc", F.when(F.col("_user") != "", F.expr("""replace(_doc, '"user":"' || _user || '"', '"user":"seudonimo:' || _u || '"')""")).otherwise(F.col("_doc")))
         df = df.withColumn("_doc", F.regexp_replace("_doc", r'https?://[^/"]+/(@|users/)[^"]*', "[cuenta omitida]"))
         for k in ("comment", "parsedcomment", "acct", "username", "display_name", "note", "avatar", "avatar_static", "header", "header_static"):
             df = df.withColumn("_doc", F.regexp_replace("_doc", rf'"{k}":"(\\.|[^"\\])*"', f'"{k}":"[omitido]"'))
-        doc = F.col("_doc")
     return df.limit(1).select(
         F.lit(f"{chain}|{stage}").alias("_id"), F.lit(chain).alias("chain"), F.lit(stage).alias("stage"),
-        F.lit(location).alias("location"), doc.alias("doc"),
+        F.lit(location).alias("location"), F.col("_doc").alias("doc"),
     )
 
 

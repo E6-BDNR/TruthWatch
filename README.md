@@ -942,7 +942,7 @@ flowchart LR
     R -->|curate.py| C -->|transform.py| T -->|transform.py| M -->|analysis.py| S -->|analysis.py| A
 ```
 
-La pestaña *Datos y trazabilidad* del dashboard muestra la cadena documento por documento, y [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md) guarda una copia. En la etapa cruda, el identificador de la cuenta se cambia por el mismo seudónimo que usa `curated`, y los comentarios y los nombres de usuario se omiten. La copia del repositorio tampoco incluye el texto de los posts.
+La pestaña *Datos y trazabilidad* del dashboard muestra la cadena documento por documento, y [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md) guarda una copia. En todas las etapas, el identificador de la cuenta se cambia por el mismo seudónimo que usa `curated` (también dentro del `raw_id`), y en la cruda se omiten además los comentarios y los nombres de usuario. La copia del repositorio tampoco incluye el texto de los posts, y `report.py` revisa antes de escribir que no quede ningún identificador de Bluesky.
 
 ### Ciclo de vida del dato
 

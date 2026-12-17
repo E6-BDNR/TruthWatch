@@ -190,8 +190,10 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(sorted(k for k in stages if k.startswith("post|")),
                          ["post|1-raw", "post|2-curated", "post|3-topic_window", "post|4-metric", "post|5-alert"])
         raw, cur = stages["post|1-raw"]["doc"], json.loads(stages["post|2-curated"]["doc"])
-        self.assertNotIn("did:plc:", raw)
+        for s in stages.values():
+            self.assertNotIn("did:plc:", s["doc"], s["_id"])  # ninguna etapa, tampoco el raw_id de curated
         self.assertIn("seudonimo:" + cur["author"], raw)  # el autor se reconoce entre etapas
+        self.assertTrue(cur["raw_id"].startswith("seudonimo:" + cur["author"]))
         self.assertNotIn('"user":"user', stages["wiki|1-raw"]["doc"])
         self.assertIn("[omitido]", stages["wiki|1-raw"]["doc"])
         self.assertIn("news|3-insight", stages)

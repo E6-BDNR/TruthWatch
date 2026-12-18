@@ -38,8 +38,6 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 | 4 | Capa de procesamiento para analíticos | **Entregada** |
 | 5 | Análisis de resultados | **Entregada** |
 
-La presentación final está en [`docs/presentacion/`](docs/presentacion/): en [PDF](docs/presentacion/truthwatch-presentacion.pdf) y en [HTML con las notas del presentador](docs/presentacion/truthwatch-presentacion.html).
-
 ## Equipo y organización
 
 El proyecto vive en la organización de GitHub [`E6-BDNR`](https://github.com/E6-BDNR), que incluye a los integrantes del equipo.
@@ -443,7 +441,6 @@ flowchart LR
 ├── data/                   # datasets estáticos de enriquecimiento y el script que los genera
 ├── dashboard/              # dashboard de Streamlit, gráficas, generador del reporte y contraseña (Caddyfile)
 ├── docs/resultados/        # gráficas, tablas y trazabilidad generadas por report.py
-├── docs/presentacion/      # presentación final (PDF y HTML con notas)
 └── tests/                  # pruebas de carga, fallos y consultas puntuales
 ```
 

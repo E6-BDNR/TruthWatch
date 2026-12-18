@@ -1,6 +1,6 @@
 # Trazabilidad del dato
 
-Generado el 18 dic 03:29 UTC por `dashboard/report.py`. Cada cadena sigue un evento real desde la capa de ingesta hasta la información estratégica. Las cuentas aparecen con el seudónimo de curated; en esta copia del repositorio además se omite el texto de las publicaciones, porque su autor podría borrarlas después (derecho al olvido).
+Generado el 18 dic 04:04 UTC por `dashboard/report.py`. Cada cadena sigue un evento real desde la capa de ingesta hasta la información estratégica. Las cuentas aparecen con el seudónimo de curated; en esta copia del repositorio además se omite el texto de las publicaciones, porque su autor podría borrarlas después (derecho al olvido).
 
 ## Post de una red social → alerta
 

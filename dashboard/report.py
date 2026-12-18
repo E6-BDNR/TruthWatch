@@ -136,10 +136,12 @@ def q2_coordination(r: Report):
     cl = data.insight("insight_clusters").sort_values("score", ascending=False)
     acc = data.insight("insight_accounts")
     big = int((cl.authors >= 10).sum())
+    # analysis.py guarda solo los 500 grupos con mayor puntuación: con 500, son esos y no el total
+    which, sep = (f"Entre los **{fmt(len(cl))} grupos con mayor puntuación**", ",") if len(cl) >= 500 else (f"Hay **{fmt(len(cl))} grupos**", ";")
     r.add(f"""
 #### 2. Publicaciones casi idénticas en intervalos cortos
 
-Hay **{fmt(len(cl))} grupos** de 3 o más publicaciones casi idénticas de 2 o más cuentas; **{fmt(big)}** reúnen a 10 cuentas o más.
+{which} de 3 o más publicaciones casi idénticas de 2 o más cuentas{sep} **{fmt(big)}** reúnen a 10 cuentas o más.
 El {fmt(100 * cl.exact_copy.mean(), 0)} % son copias exactas del mismo texto y la mitad de los grupos duró menos de {fmt(cl.span_s.median() / 60, 1)} minutos.
 El grupo más fuerte juntó a **{fmt(cl.iloc[0].authors)} cuentas** con {fmt(cl.iloc[0]['size'])} publicaciones en {fmt(cl.iloc[0].span_s / 60, 1)} minutos.
 {fmt(len(acc))} seudónimos aparecen en dos o más grupos.

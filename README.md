@@ -24,9 +24,9 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 14. [Pruebas de la infraestructura](#pruebas-de-la-infraestructura)
 15. [Capa de ingesta](#capa-de-ingesta)
 16. [Capa de procesamiento](#capa-de-procesamiento)
-17. [Análisis de resultados](#análisis-de-resultados)
-18. [Limitaciones](#limitaciones)
-19. [Preguntas de análisis](#preguntas-de-análisis)
+17. [Preguntas de análisis](#preguntas-de-análisis)
+18. [Análisis de resultados](#análisis-de-resultados)
+19. [Limitaciones](#limitaciones)
 
 ## Estado del proyecto
 
@@ -34,9 +34,9 @@ TruthWatch conecta la conversación pública en **Bluesky** y **Mastodon** con l
 | --- | --- | --- |
 | 1 | Selección del stream de datos | **Entregada** |
 | 2 | Infraestructura y configuración | **Entregada** |
-| 3 | Implementación de la capa de ingesta | **Implementada** |
-| 4 | Capa de procesamiento para analíticos | **Implementada** |
-| 5 | Análisis de resultados | **Implementada** |
+| 3 | Implementación de la capa de ingesta | **Entregada** |
+| 4 | Capa de procesamiento para analíticos | **Entregada** |
+| 5 | Análisis de resultados | **Entregada** |
 
 ## Equipo y organización
 
@@ -379,7 +379,7 @@ El archivo es un CSV de 61 columnas sin encabezado; el consumidor les asigna nom
 
 ## Arquitectura
 
-Toda la infraestructura corre en contenedores con Docker Compose (25 contenedores, ≈ 10 GB de RAM).
+Toda la infraestructura corre en contenedores con Docker Compose (28 contenedores, unos 12 GB de RAM con la configuración local).
 
 ```mermaid
 flowchart LR
@@ -837,6 +837,16 @@ docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --maste
 docker compose run --rm --no-deps processing /opt/spark/bin/spark-submit --master "local[2]" /jobs/tests/test_pipeline.py
 ```
 
+## Preguntas de análisis
+
+1. ¿Qué narrativas registran aumentos extraordinarios de publicaciones?
+2. ¿Existen grupos de publicaciones similares realizadas en intervalos muy cortos?
+3. ¿Qué artículos presentan picos de ediciones y posibles reversiones?
+4. ¿Coinciden temporalmente las anomalías de Bluesky y Wikipedia?
+5. ¿Qué temas y patrones merecen una alerta para revisión humana?
+
+Cada pregunta se responde con una consulta de [Análisis de resultados](#análisis-de-resultados) y una pestaña del dashboard. Además se analizan el tono de la cobertura por país (GDELT) y la centralidad de hashtags en el grafo (Neo4j GDS).
+
 ## Análisis de resultados
 
 La Etapa 5 convierte los datos procesados en respuestas a las [preguntas de análisis](#preguntas-de-análisis). El job [`analysis.py`](processing/analysis.py) corre al final de cada vuelta de `processing` (cada 30 minutos) sobre la ventana de los últimos 7 días y escribe sus resultados en `curated.insight_*`, `curated.alerts` y la tabla `alerts_by_day` de Cassandra. El [dashboard](#dashboard) los muestra en vivo y [`report.py`](dashboard/report.py) los documenta en este README.
@@ -1046,7 +1056,7 @@ El más fuerte fue **#epetitionstatus**, con un z-score de **294.0** el 17 de di
 
 #### 2. Publicaciones casi idénticas en intervalos cortos
 
-Hay **500 grupos** de 3 o más publicaciones casi idénticas de 2 o más cuentas; **72** reúnen a 10 cuentas o más.
+Entre los **500 grupos con mayor puntuación** de 3 o más publicaciones casi idénticas de 2 o más cuentas, **72** reúnen a 10 cuentas o más.
 El 44 % son copias exactas del mismo texto y la mitad de los grupos duró menos de 0.1 minutos.
 El grupo más fuerte juntó a **25 cuentas** con 25 publicaciones en 0.1 minutos.
 500 seudónimos aparecen en dos o más grupos.
@@ -1228,13 +1238,3 @@ docker compose run --rm --no-deps dashboard python -m unittest discover tests
 - **Umbrales sin calibrar.** Los umbrales (z ≥ 4, Jaccard ≥ 0.7, puntuación ≥ 0.35) y los pesos de las alertas se eligieron con criterio, no con datos etiquetados de campañas reales. Con casos verificados se podrían ajustar y medir la precisión.
 - **Una sola contraseña compartida.** Streamlit no tiene autenticación propia: el dashboard queda en internet detrás de un usuario y contraseña comunes (basic auth), sin cuentas por persona ni registro de quién entra. Por eso el tablero solo muestra seudónimos.
 - **Recuperación limitada.** Tras un apagado, cada fuente solo reenvía lo que todavía guarda su servicio (Jetstream, unas horas o días; Wikimedia, unos 7 días) y ningún consumidor pide más de 7 días atrás. Si Kafka pierde el último evento de una fuente (por ejemplo, al borrar sus volúmenes), la captura retoma desde el momento actual.
-
-## Preguntas de análisis
-
-1. ¿Qué narrativas registran aumentos extraordinarios de publicaciones?
-2. ¿Existen grupos de publicaciones similares realizadas en intervalos muy cortos?
-3. ¿Qué artículos presentan picos de ediciones y posibles reversiones?
-4. ¿Coinciden temporalmente las anomalías de Bluesky y Wikipedia?
-5. ¿Qué temas y patrones merecen una alerta para revisión humana?
-
-Cada pregunta se responde con una consulta de [Análisis de resultados](#análisis-de-resultados) y una pestaña del dashboard. Además se analizan el tono de la cobertura por país (GDELT) y la centralidad de hashtags en el grafo (Neo4j GDS).

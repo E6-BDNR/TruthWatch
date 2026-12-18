@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>TruthWatch: presentación final</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body { font-family: 'Inter', Arial, sans-serif; color: #1f1a15; }
+
+section { padding: 128px; background: #f6f1e7; color: #1f1a15; display: flex; flex-direction: column; box-sizing: border-box; }
+section.paper { background: #ebe2cf; color: #1f1a15; }
+section.amber { background: #d9a441; color: #1f1a15; }
+
+.eyebrow { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 3px; color: #8a4f10; margin: 0 0 20px; }
+.paper .eyebrow { color: #6b430c; }
+.amber .eyebrow { color: #1f1a15; }
+
+.title { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 56px; font-weight: 600; line-height: 1.1; color: #1f1a15; margin: 0 0 56px; }
+.paper .title, .amber .title { color: #1f1a15; }
+
+.lead { font-size: 32px; line-height: 1.4; color: #4a4034; margin: 0; }
+.paper .lead { color: #4a4034; }
+.amber .lead { color: #1f1a15; }
+
+.note { font-size: 24px; line-height: 1.4; color: #6b6153; margin: 0; }
+.paper .note { color: #4a4034; }
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.spacer { flex: 1; }
+
+.row { display: flex; gap: 32px; align-items: stretch; }
+.card { flex: 1; background: #fffdf8; border-top: 4px solid #d9a441; border-radius: 8px; padding: 40px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 2px 10px rgba(31, 26, 21, 0.08); }
+.paper .card { background: #fbf7ef; border-top: 4px solid #a8641a; }
+.card h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 600; line-height: 1.2; color: #1f1a15; margin: 0; }
+.paper .card h3 { color: #1f1a15; }
+.card .txt { font-size: 32px; line-height: 1.4; color: #4a4034; margin: 0; }
+.paper .card .txt { color: #4a4034; }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1; color: #a8641a; margin: 0; }
+.card .tag { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; color: #8a4f10; margin: 0; }
+.paper .card .tag { color: #6b430c; }
+
+.tbl { font-size: 28px; color: #1f1a15; width: 100%; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise 600ms ease-out both; animation-delay: calc(var(--i) * 120ms); }
+
+.flow { display: flex; align-items: center; }
+.node { flex: 1; background: #fffdf8; border: 2px solid #ddd2bd; border-radius: 8px; padding: 32px 24px; display: flex; flex-direction: column; gap: 8px; }
+.node.key { border: 2px solid #d9a441; }
+.node h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 600; line-height: 1.2; color: #1f1a15; margin: 0; }
+.node .txt { font-size: 24px; line-height: 1.4; color: #4a4034; margin: 0; }
+.stack { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.arrow { width: 48px; height: 0px; color: #a8641a; border-width: 3px; }
+.paper .arrow { color: #6b430c; }
+
+.amber .card { background: #fbf7ef; border-top: 4px solid #1f1a15; box-shadow: none; }
+.amber .card .tag { color: #6b430c; }
+.amber .note { color: #1f1a15; }
+.stat { flex: 1; background: #fffdf8; border-top: 4px solid #d9a441; border-radius: 8px; padding: 40px 24px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 10px rgba(31, 26, 21, 0.08); }
+.stat .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1; color: #a8641a; margin: 0; }
+.stat .txt { font-size: 28px; line-height: 1.4; color: #4a4034; margin: 0; }
+
+section.dark { background: #1f1a15; color: #ece3d0; }
+.dark .eyebrow { color: #d9a441; }
+.dark .lead { color: #b8ad98; }
+.dark .note { color: #8f8573; }
+
+.badge { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; color: #8a4f10; background: #fffdf8; border: 2px solid #d9a441; border-radius: 8px; padding: 2px 12px; margin: 0; }
+.card .badge { position: absolute; top: 32px; right: 32px; }
+.icons { display: flex; gap: 48px; margin-bottom: 20px; }
+.icon-cell { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; height: 80px; }
+
+html, body { margin: 0; background: #d8d0c0; }
+.frame { width: 1920px; height: 1080px; margin: 40px auto 0; position: relative; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.18); }
+.slide > section { width: 1920px; height: 1080px; position: relative; }
+.slide h1, .slide h2, .slide h3, .slide p, .slide ul { margin-top: 0; }
+.rise { animation: none; }
+.notes { width: 1920px; margin: 12px auto 0; font: 24px/1.5 Inter, Arial, sans-serif; color: #3a332b; }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { background: none; zoom: 1 !important; }
+  .frame { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+  .notes, .tail { display: none; }
+  .frame:last-of-type { page-break-after: auto; break-after: auto; }
+}
+</style>
+<script>
+function fit() { document.documentElement.style.zoom = Math.min(1, (window.innerWidth - 40) / 1920); }
+window.addEventListener('resize', fit); window.addEventListener('DOMContentLoaded', fit);
+</script>
+</head><body>
+<div class="frame"><div class="slide"><section id="cover" lang="es" data-transition="fade">
+<svg aria-label="Tablero de evidencias: notas de papel unidas con hilos rojos" style="position:absolute;left:1180px;top:200px;width:560px;height:680px" width="560" height="680" viewBox="0 0 560 680">
+<g transform="rotate(-4 140 115)"><rect x="40" y="40" width="200" height="150" rx="4" fill="#fffdf8" stroke="#d8ccb6" stroke-width="2"/><rect x="64" y="90" width="150" height="8" fill="#cfc3ad"/><rect x="64" y="114" width="120" height="8" fill="#cfc3ad"/><rect x="64" y="138" width="140" height="8" fill="#cfc3ad"/></g>
+<g transform="rotate(3 415 180)"><rect x="320" y="110" width="190" height="140" rx="4" fill="#fbf3e2" stroke="#d8ccb6" stroke-width="2"/><rect x="344" y="158" width="140" height="8" fill="#cfc3ad"/><rect x="344" y="182" width="110" height="8" fill="#cfc3ad"/></g>
+<g transform="rotate(2 165 405)"><rect x="60" y="330" width="210" height="150" rx="4" fill="#fbf3e2" stroke="#d8ccb6" stroke-width="2"/><rect x="84" y="380" width="160" height="8" fill="#cfc3ad"/><rect x="84" y="404" width="130" height="8" fill="#cfc3ad"/><rect x="84" y="428" width="150" height="8" fill="#cfc3ad"/></g>
+<g transform="rotate(-3 410 510)"><rect x="310" y="430" width="200" height="160" rx="4" fill="#fffdf8" stroke="#d8ccb6" stroke-width="2"/><rect x="334" y="480" width="150" height="8" fill="#cfc3ad"/><rect x="334" y="504" width="100" height="8" fill="#cfc3ad"/><rect x="334" y="528" width="130" height="8" fill="#cfc3ad"/></g>
+<g stroke="#c4553f" stroke-width="3" fill="none"><line x1="140" y1="52" x2="415" y2="122"/><line x1="140" y1="52" x2="165" y2="342"/><line x1="415" y1="122" x2="410" y2="442"/><line x1="165" y1="342" x2="410" y2="442"/><line x1="415" y1="122" x2="165" y2="342"/></g>
+<g fill="#d9a441"><circle cx="140" cy="52" r="11"/><circle cx="415" cy="122" r="11"/><circle cx="165" cy="342" r="11"/><circle cx="410" cy="442" r="11"/></g>
+</svg>
+<p class="eyebrow rise" style="--i:0">BASES DE DATOS NO RELACIONALES · OTOÑO 2026</p>
+<h1 class="rise" style="--i:1;font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1;color:#1f1a15;margin:0 0 40px">TruthWatch</h1>
+<p class="lead rise" style="--i:2;width:960px">Observación de actividad informativa en redes, Wikipedia y noticias para detectar posibles campañas de manipulación</p>
+<div class="spacer"></div>
+<p class="note rise" style="--i:3">Mariana Aguayo · Shagiel López · Santiago Gatica</p>
+<p class="note mono rise" style="--i:4">github.com/E6-BDNR/TruthWatch</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 1 · notas:</b> ≈ 20 s. Presentarse y decir en una frase qué hace TruthWatch: junta cuatro fuentes públicas en tiempo real y busca señales de campañas coordinadas, sin señalar a personas.</div>
+<div class="frame"><div class="slide"><section id="problema" lang="es" data-transition="fade">
+<p class="eyebrow">01 · EL PROBLEMA</p>
+<h2 class="title" style="width:1400px">¿Cómo distinguir una conversación real de una campaña coordinada?</h2>
+<div class="spacer"></div>
+<p class="lead" style="margin-bottom:48px">Ninguna señal basta sola. TruthWatch cruza tres:</p>
+<div class="row">
+<div class="card rise" style="--i:0;position:relative"><p class="tag">SEÑAL 1</p><p class="badge">40%</p><h3>Picos sin explicación</h3><p class="txt">Un tema que sube muy por encima de su línea base sin noticias que lo expliquen.</p></div>
+<div class="card rise" style="--i:1;position:relative"><p class="tag">SEÑAL 2</p><p class="badge">30%</p><h3>Coordinación</h3><p class="txt">Cuentas distintas que publican casi el mismo texto en pocos minutos.</p></div>
+<div class="card rise" style="--i:2;position:relative"><p class="tag">SEÑAL 3</p><p class="badge">20%</p><h3>Disputa en Wikipedia</h3><p class="txt">Ediciones y reversiones concentradas en artículos ligados al mismo tema.</p></div>
+</div>
+<div style="display:flex;justify-content:flex-end;margin-top:24px"><p class="badge rise" style="--i:3">10% · SIN NOTICIAS QUE LO EXPLIQUEN</p></div>
+<div class="spacer"></div>
+<p class="note">Las alertas señalan temas y patrones, nunca personas. La decisión final es de un humano.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 2 · notas:</b> ≈ 40 s. Una campaña coordinada se disfraza de conversación normal. Ninguna señal sola la delata: un pico puede ser una noticia real y textos repetidos pueden ser un meme. Por eso combinamos tres señales, con su peso en la alerta (40, 30 y 20 %), y usamos las noticias de GDELT como control, que suma el 10 % restante: si un tema sube y no hay noticias que lo expliquen, es más sospechoso.</div>
+<div class="frame"><div class="slide"><section id="fuentes" lang="es" data-transition="fade">
+<p class="eyebrow">02 · LOS DATOS</p>
+<h2 class="title">Cuatro streams reales, más de 70 eventos por segundo</h2>
+<div class="spacer"></div>
+<div class="row">
+<div class="card rise" style="--i:0"><p class="num">38/s</p><h3>Bluesky</h3><p class="txt">Cada post público, en tiempo real.</p></div>
+<div class="card rise" style="--i:1"><p class="num">31/s</p><h3>Wikimedia</h3><p class="txt">Cada cambio en todas las wikis.</p></div>
+<div class="card rise" style="--i:2"><p class="num">2.8/s</p><h3>Mastodon</h3><p class="txt">El timeline federado de 4 instancias.</p></div>
+<div class="card rise" style="--i:3"><p class="num">15 min</p><h3>GDELT</h3><p class="txt">Eventos extraídos de noticias de todo el mundo.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note" style="width:1500px">Bluesky y Wikimedia muestran la conversación; Mastodon confirma si una narrativa salta de red, y GDELT dice si hay noticias que la expliquen.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 3 · notas:</b> ≈ 40 s. Bluesky y Wikimedia son el centro: conversación pública y la evolución del conocimiento enciclopédico. Mastodon nos deja ver si una narrativa aparece en dos redes a la vez. GDELT es la línea base: lo que dicen los medios. Las tasas son medidas en nuestra ingesta.</div>
+<div class="frame"><div class="slide"><section id="arquitectura" lang="es" data-transition="fade">
+<p class="eyebrow">03 · ARQUITECTURA</p>
+<h2 class="title">Kafka desacopla la captura; cada base hace una sola tarea</h2>
+<div class="spacer"></div>
+<div class="icons rise" style="--i:0">
+<div class="icon-cell"><svg aria-label="Antena" width="72" height="72" viewBox="0 0 72 72" style="transform:translate(-2px, 96px)"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="36" y1="30" x2="36" y2="64"/><line x1="24" y1="64" x2="48" y2="64"/><circle cx="36" cy="26" r="4"/><path d="M26 16 Q20 26 26 36"/><path d="M46 16 Q52 26 46 36"/><path d="M18 8 Q8 26 18 44"/><path d="M54 8 Q64 26 54 44"/></g></svg></div>
+<div class="icon-cell"><svg aria-label="Servidores" width="72" height="72" viewBox="0 0 72 72" style="transform:translate(7px, 96px)"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="16" height="52" rx="2"/><rect x="28" y="10" width="16" height="52" rx="2"/><rect x="48" y="10" width="16" height="52" rx="2"/><line x1="12" y1="20" x2="20" y2="20"/><line x1="32" y1="20" x2="40" y2="20"/><line x1="52" y1="20" x2="60" y2="20"/><circle cx="16" cy="52" r="2"/><circle cx="36" cy="52" r="2"/><circle cx="56" cy="52" r="2"/></g></svg><p class="badge" style="transform:translate(7px, 96px)">CP</p></div>
+<div class="icon-cell"><svg aria-label="Dos shards con tres réplicas cada uno" width="72" height="72" viewBox="0 0 72 72" style="transform:translate(21px, 96px)"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="12" rx="12" ry="5"/><path d="M6 12 V40 A12 5 0 0 0 30 40 V12"/><path d="M6 26 A12 5 0 0 0 30 26"/><circle cx="10" cy="58" r="3"/><circle cx="18" cy="58" r="3"/><circle cx="26" cy="58" r="3"/><ellipse cx="54" cy="12" rx="12" ry="5"/><path d="M42 12 V40 A12 5 0 0 0 66 40 V12"/><path d="M42 26 A12 5 0 0 0 66 26"/><circle cx="46" cy="58" r="3"/><circle cx="54" cy="58" r="3"/><circle cx="62" cy="58" r="3"/></g></svg><p class="badge" style="transform:translate(21px, 96px)">CP</p></div>
+<div class="icon-cell"><svg aria-label="Master y workers" width="72" height="72" viewBox="0 0 72 72" style="transform:translate(11px, 96px)"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="6" width="24" height="16" rx="2"/><line x1="36" y1="22" x2="36" y2="34"/><line x1="18" y1="34" x2="54" y2="34"/><line x1="18" y1="34" x2="18" y2="44"/><line x1="54" y1="34" x2="54" y2="44"/><rect x="6" y="44" width="24" height="16" rx="2"/><rect x="42" y="44" width="24" height="16" rx="2"/></g></svg></div>
+<div class="icon-cell"><svg aria-label="Tres nodos replicados" width="72" height="72" viewBox="0 0 72 72"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="36" y1="16" x2="14" y2="50"/><line x1="36" y1="16" x2="58" y2="50"/><line x1="14" y1="50" x2="58" y2="50"/><circle cx="36" cy="16" r="8" fill="#fffdf8"/><circle cx="14" cy="50" r="8" fill="#fffdf8"/><circle cx="58" cy="50" r="8" fill="#fffdf8"/></g></svg><p class="badge">AP</p><svg aria-label="Grafo" width="72" height="72" viewBox="0 0 72 72"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="22" x2="50" y2="14"/><line x1="16" y1="22" x2="34" y2="54"/><line x1="50" y1="14" x2="34" y2="54"/><line x1="50" y1="14" x2="62" y2="40"/><circle cx="16" cy="22" r="6" fill="#fffdf8"/><circle cx="50" cy="14" r="6" fill="#fffdf8"/><circle cx="34" cy="54" r="6" fill="#fffdf8"/><circle cx="62" cy="40" r="5" fill="#fffdf8"/></g></svg></div>
+<div class="icon-cell"><svg aria-label="Monitor con gráfica" width="72" height="72" viewBox="0 0 72 72" style="transform:translate(-9px, 96px)"><g stroke="#a8641a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="56" height="40" rx="3"/><line x1="36" y1="48" x2="36" y2="60"/><line x1="24" y1="62" x2="48" y2="62"/><polyline points="16,38 28,28 38,34 54,18"/></g></svg></div>
+</div>
+<div class="flow">
+<div class="node rise" style="--i:0"><h3>Captura</h3><p class="txt">4 consumidores en Python, uno por fuente</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="node rise" style="--i:1"><h3>Kafka</h3><p class="txt">3 brokers, factor de replicación 3</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="node key rise" style="--i:2"><h3>MongoDB</h3><p class="txt">2 shards × 3 réplicas: verdad operativa</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="node rise" style="--i:3"><h3>Spark</h3><p class="txt">Master y 2 workers: 4 jobs cada 30 min</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="stack rise" style="--i:4">
+<div class="node"><h3>Cassandra</h3><p class="txt">3 nodos: métricas y alertas</p></div>
+<div class="node"><h3>Neo4j</h3><p class="txt">Grafo y algoritmos GDS</p></div>
+</div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="node key rise" style="--i:5"><h3>Dashboard</h3><p class="txt">Streamlit con contraseña, por HTTPS</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note" style="width:1500px">Todo corre en Docker Compose: 28 contenedores en un solo servidor. MongoDB guarda el crudo (raw) y lo limpio (curated); Spark lee de ahí y escribe resultados en Cassandra y Neo4j.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 4 · notas:</b> ≈ 50 s. Cada fuente tiene su consumidor, que publica en Kafka. Un sink lee Kafka y escribe en MongoDB con w:majority, y solo confirma el offset después de escribir: si algo falla, el evento se vuelve a leer. Kafka es el colchón: si MongoDB está eligiendo primario, los eventos esperan ahí. MongoDB es la verdad operativa; Spark transforma; Cassandra sirve series de tiempo al dashboard y Neo4j las relaciones. El dashboard es lo único expuesto a internet, con contraseña y HTTPS por Tailscale Funnel.</div>
+<div class="frame"><div class="slide"><section id="cap" lang="es" data-transition="fade">
+<p class="eyebrow">04 · CAP Y CONTROL DE ACCESOS</p>
+<h2 class="title">Consistencia al escribir, disponibilidad al leer</h2>
+<div class="spacer"></div>
+<div class="row" style="gap:48px">
+<div style="flex:1.35;--i:0" class="rise">
+<table class="tbl" style="font-size:28px">
+<tr><th style="width:24%;color:#8a4f10">Componente</th><th style="width:16%;color:#8a4f10">Prioridad</th><th style="color:#8a4f10">Por qué</th></tr>
+<tr><td><b>MongoDB</b></td><td><b>CP</b></td><td>Es la verdad: escribe con w:majority. Sin mayoría, deja de escribir antes que arriesgar datos.</td></tr>
+<tr><td><b>Kafka</b></td><td><b>CP</b></td><td>acks=all en 2 de 3 réplicas. Guarda los eventos mientras MongoDB no escribe.</td></tr>
+<tr><td><b>Cassandra</b></td><td><b>AP</b></td><td>3 réplicas y lecturas ONE: el dashboard responde aunque caigan dos nodos.</td></tr>
+<tr><td><b>Neo4j</b></td><td>Un nodo</td><td>Capa analítica: se reconstruye desde Spark.</td></tr>
+</table>
+</div>
+<div class="card rise" style="--i:1">
+<h3>Control de accesos</h3>
+<ul style="font-size:28px;line-height:1.45;color:#4a4034;margin:0;padding-left:28px">
+<li>Un usuario por función: el sink solo inserta en raw, Spark lee raw y escribe curated, el analista solo lee.</li>
+<li>Keyfile entre nodos de MongoDB; el usuario por defecto de Cassandra, desactivado.</li>
+<li>Cada contenedor recibe solo sus contraseñas.</li>
+<li>A internet solo sale el dashboard, con contraseña.</li>
+</ul>
+</div>
+</div>
+<div class="spacer"></div>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 5 · notas:</b> ≈ 45 s. Elegimos distinto por capa. Donde se escribe la verdad (MongoDB y Kafka) priorizamos consistencia: preferimos que MongoDB deje de aceptar escrituras unos segundos a guardar algo inconsistente, y Kafka absorbe esa pausa, así que la captura nunca se detiene. Donde se lee el resultado (Cassandra) priorizamos disponibilidad. En accesos: privilegio mínimo, cada componente con su propio usuario y solo sus contraseñas.</div>
+<div class="frame"><div class="slide"><section id="ingesta" lang="es" data-transition="fade">
+<p class="eyebrow">05 · INGESTA</p>
+<h2 class="title">Bajo carga y con fallas: cero eventos perdidos</h2>
+<div class="spacer"></div>
+<div class="row" style="gap:48px">
+<div style="flex:0.8;display:flex;flex-direction:column;gap:32px">
+<div class="card rise" style="--i:0"><p class="num">18,500/s</p><p class="txt">Un millón de eventos en 54 s, de punta a punta.</p></div>
+<div class="card rise" style="--i:1"><p class="num">0</p><p class="txt">Eventos perdidos o duplicados en todas las pruebas.</p></div>
+</div>
+<div style="flex:1.2;--i:2" class="rise">
+<table class="tbl" style="font-size:28px">
+<tr><th style="width:36%;color:#8a4f10">Falla con 300,000 eventos</th><th style="color:#8a4f10">Qué pasó</th><th style="width:16%;color:#8a4f10;text-align:right">Completo</th></tr>
+<tr><td>Primario de un shard</td><td>Nuevo primario a los 11 s</td><td style="text-align:right">39 s</td></tr>
+<tr><td>Router mongos</td><td>Docker lo reinicia en 1 s</td><td style="text-align:right">34 s</td></tr>
+<tr><td>Broker de Kafka</td><td>Siguen los otros dos</td><td style="text-align:right">48 s</td></tr>
+<tr><td>Sink</td><td>Retoma del último offset</td><td style="text-align:right">109 s</td></tr>
+<tr><td>Shard sin mayoría, 60 s</td><td>Deja de escribir; Kafka guarda</td><td style="text-align:right">150 s</td></tr>
+</table>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="note">Consultas puntuales sobre raw, con ≈ 3 millones de documentos por colección: de 1 a 3 ms.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 6 · notas:</b> ≈ 45 s. Dos preguntas: ¿aguanta el volumen? y ¿sobrevive a fallas? Volumen: un millón de eventos de prueba en 54 segundos, unas 250 veces el ritmo real. Fallas: matamos con kill -9 cada pieza a media carga de 300 mil eventos y en todos los casos llegaron todos, sin duplicados. La última fila es CAP en la práctica: el shard sin mayoría deja de escribir y Kafka guarda los eventos hasta que vuelve.</div>
+<div class="frame"><div class="slide"><section id="procesamiento" lang="es" data-transition="fade">
+<p class="eyebrow">06 · PROCESAMIENTO</p>
+<h2 class="title">Cuatro jobs de Spark, cada 30 minutos</h2>
+<div class="spacer"></div>
+<div class="flow" style="align-items:stretch">
+<div class="card rise" style="--i:0"><p class="tag mono">1 · LIMPIEZA</p><h3>curate</h3><p class="txt">Quita duplicados, corrige fechas inconsistentes y cambia cuentas por seudónimos (SHA-256 con sal).</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:1"><p class="tag mono">2 · TRANSFORMACIÓN</p><h3>transform</h3><p class="txt">Enriquece con 850 entidades de Wikidata y códigos CAMEO. z-score por tema cada 15 min y MinHash LSH.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:2"><p class="tag mono">3 · GRAFO</p><h3>graph</h3><p class="txt">Carga en Neo4j cuentas, hashtags, artículos, entidades y medios.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:3"><p class="tag mono">4 · ANÁLISIS</p><h3>analysis</h3><p class="txt">7 consultas: picos, coordinación, disputas, correlación, tono, centralidad y alertas.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note" style="width:1500px">Incremental: cada job guarda hasta dónde llegó y retoma ahí. Idempotente: recalcular reemplaza, nunca duplica. 23 pruebas automáticas cubren los cuatro jobs.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 7 · notas:</b> ≈ 45 s. Spark corre los cuatro jobs en cadena cada media hora. Limpieza: deduplicamos, por ejemplo el mismo post que llega por varias instancias de Mastodon, corregimos fechas y seudonimizamos. Enriquecimiento: cruzamos con datasets estáticos de Wikidata, del codebook de GDELT y de las wikis. Transformación: z-scores por tema contra las 24 horas anteriores y MinHash con LSH para encontrar textos casi idénticos. Todo es incremental e idempotente, así que se puede recalcular sin duplicar.</div>
+<div class="frame"><div class="slide"><section id="trazabilidad" lang="es" data-transition="fade">
+<p class="eyebrow">07 · TRAZABILIDAD</p>
+<h2 class="title">De un evento crudo a una alerta, paso a paso</h2>
+<div class="flow" style="align-items:stretch;margin-bottom:32px">
+<div class="card rise" style="--i:0"><p class="tag">1 · raw.bluesky</p><h3>Evento crudo</h3><p class="txt">Tal como llegó, con su identificador original.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:1"><p class="tag">2 · curated.posts</p><h3>Limpio y enriquecido</h3><p class="txt">Seudónimo, entidades y el raw_id de su origen.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:2"><p class="tag">3 · topic_windows</p><h3>Ventana de tema</h3><p class="txt">Tema × fuente × 15 minutos.</p></div>
+</div>
+<div class="flow" style="align-items:stretch">
+<div class="card rise" style="--i:3"><p class="tag">4 · metrics_by_topic</p><h3>Métrica en Cassandra</h3><p class="txt">Línea base de 24 h y z-score.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:4"><p class="tag">5 · insight_spikes</p><h3>Episodio de pico</h3><p class="txt">Ventanas pico seguidas del mismo tema.</p></div>
+<svg style="flex:0 0 48px;align-self:center" width="48" height="20" viewBox="0 0 48 20" aria-hidden="true"><line x1="0" y1="10" x2="38" y2="10" stroke="#a8641a" stroke-width="3"/><path d="M36 3 L47 10 L36 17 Z" fill="#a8641a"/></svg>
+<div class="card rise" style="--i:5"><p class="tag">6 · alerts</p><h3>Alerta</h3><p class="txt">Tema, puntuación y la evidencia que la explica.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note" style="width:1500px">Millones de eventos crudos se reducen a unos cientos de alertas, y cada una se puede seguir hasta su evento original.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 8 · notas:</b> ≈ 40 s. Cada alerta es auditable. En cada corrida, analysis toma la alerta más alta y sigue un post real hacia atrás hasta raw, y guarda la cadena completa. En la demo la vamos a ver documento por documento. En la etapa cruda, el identificador de la cuenta ya se muestra con el mismo seudónimo.</div>
+<div class="frame"><div class="slide"><section id="resultados" lang="es" data-transition="fade">
+<p class="eyebrow">08 · RESULTADOS · DATOS AL 18 DE DICIEMBRE</p>
+<h2 class="title">Lo que encontró con datos reales</h2>
+<div class="spacer"></div>
+<div class="row" style="gap:24px">
+<div class="stat rise" style="--i:0"><p class="num">2,139</p><p class="txt">episodios de pico</p></div>
+<div class="stat rise" style="--i:1"><p class="num">16,196</p><p class="txt">grupos de casi-duplicados</p></div>
+<div class="stat rise" style="--i:2"><p class="num">219</p><p class="txt">artículos de Wikipedia en disputa</p></div>
+<div class="stat rise" style="--i:3"><p class="num">303</p><p class="txt">entidades correlacionadas entre plataformas</p></div>
+<div class="stat rise" style="--i:4"><p class="num">715</p><p class="txt">alertas para revisión humana</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lead mono" style="font-size:32px;color:#1f1a15;margin-bottom:16px">alerta = 0.4 pico + 0.3 coordinación + 0.2 Wikipedia + 0.1 sin noticias</p>
+<p class="note">Se emite con puntuación de al menos 0.35 y dos señales o más. Su sujeto siempre es un tema, nunca una persona.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 9 · notas:</b> ≈ 40 s. Cifras de la corrida final (18.4 millones de eventos crudos, 11.6 millones limpios). Cada número responde a una pregunta: qué sube, quién se coordina, qué se disputa, qué se mueve junto y qué merece revisión. Lo importante es el embudo: miles de picos y grupos se reducen a unas cuantas centenas de alertas, porque una alerta pide al menos dos señales a la vez. Cada alerta guarda su evidencia en JSON.</div>
+<div class="frame"><div class="slide"><section id="demo" lang="es" data-transition="fade">
+<p class="eyebrow">09 · DEMO EN VIVO</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:72px;font-weight:700;line-height:1.1;color:#14110e;margin:0 0 56px">Vamos al tablero de evidencias</h2>
+<div class="row">
+<div class="card rise" style="--i:0"><p class="tag">1</p><h3>Inicio</h3><p class="txt">Las cifras del momento y las alertas principales.</p></div>
+<div class="card rise" style="--i:1"><p class="tag">2</p><h3>Alertas</h3><p class="txt">Por qué se emitió cada una: sus señales y su evidencia.</p></div>
+<div class="card rise" style="--i:2"><p class="tag">3</p><h3>Coordinación</h3><p class="txt">Grupos de casi-duplicados y cuentas que reaparecen.</p></div>
+<div class="card rise" style="--i:3"><p class="tag">4</p><h3>Trazabilidad</h3><p class="txt">Una alerta seguida hasta su evento crudo.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note">El dashboard corre en nuestro servidor y se abre por HTTPS con contraseña desde cualquier red.</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 10 · notas:</b> ≈ 3 min. Tener el dashboard ya abierto y con sesión iniciada antes de empezar. Recorrido: Inicio (cifras y top de alertas) → Alertas (abrir la de mayor puntuación y leer su evidencia) → Coordinación (un grupo grande: cuántas cuentas y en cuántos minutos) → Datos y trazabilidad (la cadena de la alerta, de raw a alerts). Plan B si falla la red: usar las gráficas de docs/resultados en el README.</div>
+<div class="frame"><div class="slide"><section id="etica" lang="es" data-transition="fade">
+<p class="eyebrow">10 · ÉTICA Y LÍMITES</p>
+<h2 class="title">Temas, no personas</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div class="card rise" style="--i:0"><h3>Seudónimos</h3><p class="txt">Cuentas y editores se guardan como SHA-256 con sal. El dashboard nunca muestra un nombre de usuario.</p></div>
+<div class="card rise" style="--i:1"><h3>Derecho al olvido</h3><p class="txt">Los borrados de Bluesky se propagan a todas las capas, y todo el dato crudo expira a los 7 días.</p></div>
+<div class="card rise" style="--i:2"><h3>Contenido sexual, fuera del análisis</h3><p class="txt">Se descarta por las etiquetas de Bluesky y una lista de hashtags: el 1.2% de los posts.</p></div>
+<div class="card rise" style="--i:3"><h3>Lo que no prueba</h3><p class="txt">Correlación no es causalidad, los umbrales no están calibrados con casos reales y todo corre en un solo servidor.</p></div>
+</div>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 11 · notas:</b> ≈ 35 s. Los datos son públicos pero hablan de personas, así que minimizamos: seudónimos con sal secreta, respetamos los borrados y el crudo vive solo 7 días. Ninguna alerta acusa a alguien: señala un tema con su evidencia. Y somos honestos con los límites: una correlación entre redes y Wikipedia es una pista, no una prueba, y los umbrales se eligieron con criterio, no con campañas etiquetadas.</div>
+<div class="frame"><div class="slide"><section id="cierre" lang="es">
+<svg aria-label="Tablero de evidencias: notas de papel unidas con hilos rojos" style="position:absolute;left:1300px;top:260px;width:440px;height:520px" width="440" height="520" viewBox="0 0 440 520">
+<g transform="rotate(3 130 110)"><rect x="40" y="40" width="180" height="140" rx="4" fill="#fffdf8" stroke="#d8ccb6" stroke-width="2"/><rect x="62" y="88" width="130" height="8" fill="#cfc3ad"/><rect x="62" y="112" width="100" height="8" fill="#cfc3ad"/></g>
+<g transform="rotate(-3 320 330)"><rect x="230" y="260" width="180" height="140" rx="4" fill="#fbf3e2" stroke="#d8ccb6" stroke-width="2"/><rect x="252" y="308" width="130" height="8" fill="#cfc3ad"/><rect x="252" y="332" width="110" height="8" fill="#cfc3ad"/></g>
+<line x1="130" y1="52" x2="320" y2="272" stroke="#c4553f" stroke-width="3"/>
+<g fill="#d9a441"><circle cx="130" cy="52" r="11"/><circle cx="320" cy="272" r="11"/></g>
+</svg>
+<p class="eyebrow">TRUTHWATCH</p>
+<h1 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1;color:#1f1a15;margin:0 0 32px">Gracias</h1>
+<p class="lead">¿Preguntas?</p>
+<div class="spacer"></div>
+<p class="note">Mariana Aguayo · Shagiel López · Santiago Gatica</p>
+<p class="note mono">github.com/E6-BDNR/TruthWatch</p>
+</section>
+</div></div>
+<div class="notes"><b>Diapositiva 12 · notas:</b> ≈ 10 s. Cerrar con la idea central: TruthWatch no decide qué es desinformación; ordena la atención de quien verifica, con evidencia rastreable hasta el evento original.</div>
+<div class="tail" style="height:40px"></div>
+</body></html>

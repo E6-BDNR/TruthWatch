@@ -995,7 +995,183 @@ docker compose run --rm dashboard python report.py
 
 <!-- resultados:inicio -->
 
-*Pendiente de generar con el clúster en marcha.*
+<sub>Generado el 18 dic 2026 a las 03:29 UTC con `dashboard/report.py` sobre la ventana de 7 días del clúster.</sub>
+
+#### Resumen
+
+La capa de ingesta guardó **17,959,107 eventos crudos**, que la capa analítica convirtió en **11,311,997 documentos limpios**
+(63.0 %) y descartó 6,647,110 entre duplicados, versiones anteriores y eventos sin interés analítico. Datos capturados del 16 dic 2026 al 18 dic 2026.
+
+| Fuente | Crudos | Limpios | Descartados | Ligados a una entidad |
+| --- | --- | --- | --- | --- |
+| Wikipedia | 6,232,160 | 3,731,400 | 2,500,760 | 0.1 % |
+| Mastodon | 585,128 | 574,858 | 10,270 | 22.7 % |
+| GDELT (noticias) | 223,662 | 223,662 | 0 | 96.3 % |
+| Bluesky | 10,918,157 | 6,782,077 | 4,136,080 | 5.9 % |
+
+![Eventos crudos limpios y descartados por fuente](docs/resultados/00_calidad.png)
+
+<sub>Datos: [`docs/resultados/00_calidad.csv`](docs/resultados/00_calidad.csv)</sub>
+
+![Volumen en cada etapa del ciclo de vida del dato](docs/resultados/00_ciclo_de_vida.png)
+
+<sub>Datos: [`docs/resultados/00_ciclo_de_vida.csv`](docs/resultados/00_ciclo_de_vida.csv)</sub>
+
+#### 1. Narrativas con aumentos extraordinarios
+
+Se detectaron **2,139 episodios de pico** en la semana (600 de entidades y 1,539 de hashtags).
+El más fuerte fue **#epetitionstatus**, con un z-score de **294.0** el 17 de diciembre a las 04:15 UTC:
+294 eventos en 15 minutos contra una línea base de 0.0. 6 de los 10 picos principales subieron en más de una fuente a la vez.
+
+![Picos más extraordinarios](docs/resultados/01_picos.png)
+
+<sub>Datos: [`docs/resultados/01_picos.csv`](docs/resultados/01_picos.csv)</sub>
+
+| Tema | Inicio (UTC) | Ventanas de 15 min | z máx. | Eventos en el pico | Fuentes |
+| --- | --- | --- | --- | --- | --- |
+| #epetitionstatus | 17 dic 04:15 | 1 | 294.0 | 294 | Bluesky, Mastodon |
+| #d19 | 17 dic 04:15 | 1 | 258.0 | 258 | Bluesky, Mastodon |
+| #schneckyirl | 16 dic 23:00 | 1 | 180.9 | 181 | Bluesky |
+| #てつりょー | 17 dic 15:00 | 2 | 171.9 | 172 | Bluesky |
+| #tetsuryo | 17 dic 15:00 | 2 | 164.0 | 164 | Bluesky, Mastodon |
+| #sekamajo | 16 dic 13:00 | 2 | 159.0 | 159 | Bluesky, Mastodon |
+| #せかまじょ | 16 dic 13:00 | 2 | 149.0 | 149 | Bluesky |
+| #kaarst | 17 dic 05:00 | 1 | 144.0 | 144 | Mastodon |
+| #ukfuel | 16 dic 10:00 | 1 | 136.9 | 137 | Bluesky, Mastodon |
+| #pumpr | 16 dic 10:00 | 1 | 136.9 | 137 | Bluesky, Mastodon |
+
+![Serie de #epetitionstatus contra su línea base](docs/resultados/01_pico_principal.png)
+
+<sub>Datos: [`docs/resultados/01_pico_principal.csv`](docs/resultados/01_pico_principal.csv)</sub>
+
+#### 2. Publicaciones casi idénticas en intervalos cortos
+
+Hay **500 grupos** de 3 o más publicaciones casi idénticas de 2 o más cuentas; **72** reúnen a 10 cuentas o más.
+El 44 % son copias exactas del mismo texto y la mitad de los grupos duró menos de 0.1 minutos.
+El grupo más fuerte juntó a **25 cuentas** con 25 publicaciones en 0.1 minutos.
+500 seudónimos aparecen en dos o más grupos.
+
+![Grupos de casi-duplicados](docs/resultados/02_coordinacion.png)
+
+<sub>Datos: [`docs/resultados/02_coordinacion.csv`](docs/resultados/02_coordinacion.csv)</sub>
+
+| Primer post (UTC) | Cuentas | Posts | Variantes | Duración | Hashtags |
+| --- | --- | --- | --- | --- | --- |
+| 17 dic 19:45 | 25 | 25 | 1 | 0.1 min | — |
+| 17 dic 05:34 | 96 | 96 | 96 | 3.0 min | #aichachfriedberg #amberg #ambergsulzbach #ansbach #aschaffenburg |
+| 17 dic 13:38 | 23 | 23 | 23 | 0.3 min | #altenburgerland #eisenach #erfurt #gera #ilmkreis |
+| 17 dic 12:54 | 23 | 23 | 23 | 0.4 min | #altenburgerland #eisenach #erfurt #gera #ilmkreis |
+| 16 dic 14:10 | 12 | 12 | 12 | 0.0 min | #afc #avfc #bhafc #cfc #coys |
+| 17 dic 23:16 | 16 | 17 | 1 | 0.6 min | #ajthehacker #scifianimation |
+| 17 dic 18:00 | 156 | 916 | 1 | 59.1 min | #outage #outage2885319 #outage2885358 #outage2885368 #outage2885373 |
+| 16 dic 20:00 | 157 | 912 | 1 | 59.8 min | #outage #outage2885022 #outage2885056 #outage2885066 #outage2885117 |
+| 16 dic 11:10 | 12 | 12 | 12 | 0.2 min | #chemnitz #dresden #erzgebirgskreis #hochwasser #landkreisbautzen |
+| 16 dic 18:00 | 157 | 897 | 1 | 60.0 min | #outage #outage2885019 #outage2885047 #outage2885049 #outage2885078 |
+
+En el grafo, las cuentas que comparten grupos forman **15 componentes** de 3 o más cuentas (WCC); el mayor tiene 10,271 cuentas.
+
+#### 3. Artículos con picos de ediciones y reversiones
+
+**219 artículos** tuvieron al menos 10 ediciones humanas y 2 reversiones en la semana. El más disputado fue **Header (association football)** (enwiki):
+35 de 90 ediciones fueron reversiones (39 %), con 35 ediciones en su hora pico
+y 46 % de ediciones anónimas.
+
+![Artículos de Wikipedia en disputa](docs/resultados/03_wikipedia.png)
+
+<sub>Datos: [`docs/resultados/03_wikipedia.csv`](docs/resultados/03_wikipedia.csv)</sub>
+
+| Wiki | Artículo | Ediciones | Reversiones | Tasa | Anónimas | Puntuación |
+| --- | --- | --- | --- | --- | --- | --- |
+| enwiki | Header (association football) | 90 | 35 | 39 % | 46 % | 78.7 |
+| enwiki | Avengers: Doomsday | 362 | 51 | 14 % | 0 % | 56.4 |
+| eswiki | Avengers: Doomsday | 83 | 26 | 31 % | 24 % | 46.2 |
+| eswiki | Supernanny | 16 | 11 | 69 % | 50 % | 17.6 |
+| wikidatawiki | Q1754579 | 44 | 22 | 50 % | 0 % | 17.4 |
+| enwiki | Millennium Prize Problems | 13 | 8 | 62 % | 46 % | 16.4 |
+| enwiki | Hawaiian pizza | 10 | 9 | 90 % | 50 % | 16.2 |
+| simplewiki | Identitarian movement | 18 | 9 | 50 % | 22 % | 16.1 |
+| enwiki | Bucky Irving | 118 | 17 | 14 % | 28 % | 15.1 |
+| enwiki | Melanie Maher | 11 | 9 | 82 % | 55 % | 14.7 |
+
+#### 4. Coincidencia entre plataformas
+
+Se correlacionaron las series horarias de **303 entidades** con actividad en redes durante al menos 12 horas.
+En el 22 % las noticias anteceden a las redes (una explicación orgánica); en el 1 %
+Wikipedia reacciona después de las redes, y en el 77 % no hay una relación clara.
+
+![Patrón dominante por entidad](docs/resultados/04_entre_plataformas.png)
+
+<sub>Datos: [`docs/resultados/04_entre_plataformas.csv`](docs/resultados/04_entre_plataformas.csv)</sub>
+
+Entidades donde Wikipedia sigue más de cerca a las redes:
+
+| Entidad | r redes→wiki | Desfase (h) | r noticias→redes | Eventos en redes | Ediciones |
+| --- | --- | --- | --- | --- | --- |
+| Bart De Wever | 0.64 | 2.0 | — | 154 | 13 |
+| Panama | 0.56 | 2.0 | 0.37 | 329 | 2 |
+
+![Series de Bart De Wever](docs/resultados/04_entidad.png)
+
+<sub>Datos: [`docs/resultados/04_entidad.csv`](docs/resultados/04_entidad.csv)</sub>
+
+#### 5. Tono de la cobertura por país
+
+Se midió la tendencia del tono en **89 países** con al menos 200 eventos y 3 días de datos. El mayor deterioro fue en
+**Baréin**: el tono promedio cambió -5.01 puntos por día (promedio de la semana -2.19;
+45 % de los eventos fueron de conflicto material).
+
+![Cambio del tono de la cobertura por país](docs/resultados/05_noticias.png)
+
+<sub>Datos: [`docs/resultados/05_noticias.csv`](docs/resultados/05_noticias.csv)</sub>
+
+Medios que cubren más entidades (Neo4j):
+
+| Medio | Entidades | Eventos | Tono |
+| --- | --- | --- | --- |
+| riotimesonline.com | 116 | 2,219 | -1.35 |
+| allafrica.com | 104 | 2,291 | -1.49 |
+| bignewsnetwork.com | 96 | 1,528 | 0.34 |
+| aa.com.tr | 93 | 1,986 | -2.24 |
+| arabnews.com | 93 | 1,668 | -2.63 |
+| aljazeera.com | 92 | 1,750 | -3.78 |
+| dailymail.com | 85 | 3,103 | -3.26 |
+| freemalaysiatoday.com | 84 | 1,101 | -3.88 |
+| timesofindia.indiatimes.com | 78 | 2,073 | -2.42 |
+| winnipegfreepress.com | 77 | 1,451 | -1.41 |
+
+#### 6. Centralidad y comunidades de hashtags
+
+Sobre el grafo de co-ocurrencia de hashtags (aristas con 3 o más posts), PageRank ubica a **#news** como el hashtag que conecta más conversaciones.
+Louvain separa **15 comunidades** de 3 o más hashtags, cada una una narrativa distinta.
+
+![Hashtags más centrales](docs/resultados/06_grafo.png)
+
+<sub>Datos: [`docs/resultados/06_grafo.csv`](docs/resultados/06_grafo.csv)</sub>
+
+| Comunidad | Hashtags | Ejemplos |
+| --- | --- | --- |
+| 26 | 5617 | #europa #trump #news #estadosunidos #health #venezuela #madrid #golf |
+| 5471 | 3792 | #estrenos #series #ttrpg #worldbuilding #ttrpgrising #ttrpgpodcast #worldanvil #ttrpgart |
+| 3291 | 2890 | #twitch #vtuber #youtube #nsfwgames #steam #statistics #ram #valencia |
+| 2575 | 2802 | #phishing #inteligenciaartificial #smallbusiness #training #privacy #kunstlicheintelligenz #funding #impactart |
+| 3678 | 2568 | #music #musica #tickets #first #is #women #review #omaha |
+| 1699 | 2088 | #realmadrid #randomplace #soccer #football #streetview #losangeles #premierleague #sanjose |
+| 2202 | 2056 | #espana #historia #trending #tendencias #gripe #sociedad #prestaciones #trabajo |
+| 631 | 1943 | #photography #grawwelratt #grvl #gravel #outdoorlife #getoutside #winter #outdoors |
+
+#### 7. Temas para revisión humana
+
+La combinación de señales produjo **715 alertas** en la semana: 620 de pico, 71 de coordinación, 24 de pico sin noticias.
+
+![Temas para revisión humana](docs/resultados/07_alertas.png)
+
+<sub>Datos: [`docs/resultados/07_alertas.csv`](docs/resultados/07_alertas.csv)</sub>
+
+#### Trazabilidad
+
+Las cadenas completas, etapa por etapa, están en [`docs/resultados/trazabilidad.md`](docs/resultados/trazabilidad.md).
+
+> Sin datos suficientes en esta corrida para: alertas.
 
 <!-- resultados:fin -->
 

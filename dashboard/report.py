@@ -236,6 +236,12 @@ Louvain separa **{fmt(len(comm))} comunidades** de 3 o más hashtags, cada una u
 
 def q7_alerts(r: Report):
     al = data.alerts().sort_values("score", ascending=False)
+    # Cassandra guarda la evidencia sin el número de señales activas: se cuenta de las señales que trae
+    if "signals" not in al:
+        al["signals"] = sum((al[c].fillna(0) > 0).astype(int) for c in ("s_peak", "s_coord", "s_wiki", "s_organic") if c in al)
+    for c in ("peak_z", "cl_authors", "war_article"):  # la evidencia omite las señales que no aplican
+        if c not in al:
+            al[c] = None
     kinds = al.kind.map(charts.KIND_NAMES).value_counts()
     r.add(f"""
 #### 7. Temas para revisión humana
